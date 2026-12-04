@@ -29,7 +29,7 @@ router.put("/:id", ah(async (req, res) => {
   const citation = await Citation.findOneAndUpdate(
     { _id: req.params.id, owner: req.userId },
     extraire(req.body),
-    { new: true, runValidators: true },
+    { returnDocument: "after", runValidators: true },
   );
   if (!citation) return res.status(404).json({ message: "Citation introuvable" });
   res.json(citation);

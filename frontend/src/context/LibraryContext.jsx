@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { etatInitial, libraryReducer } from "./libraryReducer";
 import { creerActionsApi, creerActionsLocales } from "./libraryActions";
-import { api, fromCitation, fromLivre, modeApi } from "../services/api";
+import { api, fromCitation, fromClub, fromLivre, modeApi } from "../services/api";
 
 // Trois contextes : état (change souvent), actions (stable), statut réseau (mode API).
 // Les composants qui ne font qu'agir ne se re-rendent pas à chaque changement d'état.
@@ -12,8 +12,8 @@ const LibraryStatusContext = createContext(null);
 const cleStockage = (userId) => `carnet:data:${userId}`;
 
 // En mode API, livres et citations viennent du serveur : on ne garde en local
-// que ce qui n'a pas d'API (objectif, rappel, clubs).
-const sansDonneesServeur = (s) => (modeApi ? { ...s, livres: [], citations: [] } : s);
+// que ce qui n'a pas d'API (objectif, rappel).
+const sansDonneesServeur = (s) => (modeApi ? { ...s, livres: [], citations: [], clubs: [] } : s);
 
 function charger(userId) {
   try {
@@ -41,14 +41,19 @@ export function LibraryProvider({ userId, children }) {
     stateRef.current = state;
   });
 
-  // Mode API : chargement initial des livres et citations
+  // Mode API : chargement initial des livres, citations et clubs
   useEffect(() => {
     if (!modeApi) return undefined;
     let annule = false;
-    Promise.all([api.livres.list(), api.citations.list()])
-      .then(([livres, citations]) => {
+    Promise.all([api.livres.list(), api.citations.list(), api.clubs.list()])
+      .then(([livres, citations, clubs]) => {
         if (annule) return;
-        dispatch({ type: "SET_DATA", livres: livres.map(fromLivre), citations: citations.map(fromCitation) });
+        dispatch({
+          type: "SET_DATA",
+          livres: livres.map(fromLivre),
+          citations: citations.map(fromCitation),
+          clubs: clubs.map(fromClub),
+        });
       })
       .catch((e) => !annule && setErreur(e.message))
       .finally(() => !annule && setChargement(false));

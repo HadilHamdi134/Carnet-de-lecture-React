@@ -70,6 +70,17 @@ export const fromCitation = (d) => ({
   date: dateLocale(d.createdAt),
 });
 
+export const fromClub = (d) => ({
+  id: d._id,
+  nom: d.nom,
+  description: d.description ?? "",
+  livreDuMois: d.livreDuMois ?? "",
+  membres: d.nbMembres,
+  joined: Boolean(d.joined),
+  estCreateur: Boolean(d.estCreateur),
+  reunions: (d.reunions ?? []).map((r) => ({ id: r._id, date: r.date, lieu: r.lieu ?? "", sujet: r.sujet ?? "" })),
+});
+
 const pick = (obj, cles) =>
   Object.fromEntries(cles.filter((k) => obj[k] !== undefined).map((k) => [k, obj[k]]));
 
@@ -80,6 +91,8 @@ export const corpsCitation = (c) => ({
   ...pick(c, ["texte", "auteur", "theme", "partagee", "favorite"]),
   ...("livreId" in c ? { livre: c.livreId || null } : {}),
 });
+
+const clubUrl = (id, suite = "") => `/clubs/${id}${suite}`;
 
 export const api = {
   auth: {
@@ -99,5 +112,15 @@ export const api = {
     create: (body) => request("/citations", { method: "POST", body }),
     update: (id, body) => request(`/citations/${id}`, { method: "PUT", body }),
     remove: (id) => request(`/citations/${id}`, { method: "DELETE" }),
+  },
+  clubs: {
+    list: () => request("/clubs"),
+    create: (body) => request("/clubs", { method: "POST", body }),
+    remove: (id) => request(clubUrl(id), { method: "DELETE" }),
+    rejoindre: (id) => request(clubUrl(id, "/rejoindre"), { method: "POST" }),
+    quitter: (id) => request(clubUrl(id, "/quitter"), { method: "POST" }),
+    livreDuMois: (id, livreDuMois) => request(clubUrl(id, "/livre-du-mois"), { method: "PUT", body: { livreDuMois } }),
+    addReunion: (id, body) => request(clubUrl(id, "/reunions"), { method: "POST", body }),
+    removeReunion: (id, reunionId) => request(clubUrl(id, `/reunions/${reunionId}`), { method: "DELETE" }),
   },
 };

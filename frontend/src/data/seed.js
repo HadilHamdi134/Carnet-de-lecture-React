@@ -44,6 +44,7 @@ export const CLUBS_INITIAUX = [
     livreDuMois: "L'Étranger — Albert Camus",
     membres: 12,
     joined: false,
+    estCreateur: false,
     reunions: [{ id: "r-1", date: prochaine(6), lieu: "Médiathèque de Sousse", sujet: "Le soleil et l'absurde" }],
   },
   {
@@ -53,6 +54,7 @@ export const CLUBS_INITIAUX = [
     livreDuMois: "Dune — Frank Herbert",
     membres: 8,
     joined: false,
+    estCreateur: false,
     reunions: [{ id: "r-2", date: prochaine(13), lieu: "En ligne (visio)", sujet: "Écologie et pouvoir" }],
   },
 ];

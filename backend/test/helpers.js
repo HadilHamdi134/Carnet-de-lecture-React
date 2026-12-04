@@ -6,7 +6,7 @@ import crypto from "node:crypto";
 process.env.JWT_SECRET ??= "secret-de-test-assez-long-pour-passer-la-validation-123456";
 process.env.AUTH_RATE_MAX ??= "1000"; // on ne veut pas être bloqué par la limite, sauf dans son propre test
 
-export async function demarrer() {
+export async function demarrer({ port = 0 } = {}) {
   const { default: app } = await import("../src/app.js");
   const uri = process.env.TEST_MONGO_URI ?? `mongodb://127.0.0.1:27017/carnet-test-${crypto.randomBytes(4).toString("hex")}`;
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 4000 });
@@ -14,7 +14,7 @@ export async function demarrer() {
   await Promise.all(Object.values(mongoose.models).map((m) => m.init())); // index uniques prêts
 
   const serveur = await new Promise((resolve) => {
-    const s = app.listen(0, "127.0.0.1", () => resolve(s));
+    const s = app.listen(port, "127.0.0.1", () => resolve(s));
   });
   const base = `http://127.0.0.1:${serveur.address().port}/api`;
 

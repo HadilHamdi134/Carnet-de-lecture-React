@@ -1,17 +1,18 @@
 import { CITATIONS_DEMO, LIVRES_DEMO } from "../data/seed";
-import { api, corpsCitation, corpsLivre, fromCitation, fromLivre } from "../services/api";
+import { api, corpsCitation, corpsLivre, fromCitation, fromClub, fromLivre } from "../services/api";
 import { clamp, today, uid } from "../utils/helpers";
 
-// Ces données restent locales dans les deux modes (pas d'API correspondante) :
-// objectif annuel, rappel quotidien, clubs.
+// Mode local : objectif annuel, rappel quotidien et clubs sont stockés dans le navigateur.
+// (En mode API, seuls l'objectif et le rappel restent locaux ; les clubs sont sur le serveur.)
 export const creerActionsLocalesCommunes = (dispatch) => ({
   setObjectif: (objectif) => dispatch({ type: "SET_OBJECTIF", objectif }),
   setRappel: (payload) => dispatch({ type: "SET_RAPPEL", payload }),
   addClub: (data) =>
     dispatch({
       type: "ADD_CLUB",
-      payload: { livreDuMois: "", reunions: [], membres: 1, joined: true, ...data, id: uid() },
+      payload: { livreDuMois: "", reunions: [], membres: 1, joined: true, estCreateur: true, ...data, id: uid() },
     }),
+  deleteClub: (id) => dispatch({ type: "DELETE_CLUB", id }),
   toggleClub: (id) => dispatch({ type: "TOGGLE_CLUB", id }),
   setLivreDuMois: (id, livre) => dispatch({ type: "SET_LIVRE_DU_MOIS", id, livre }),
   addReunion: (id, data) => dispatch({ type: "ADD_REUNION", id, payload: { ...data, id: uid() } }),
@@ -74,8 +75,33 @@ export function creerActionsApi(dispatch, getState, setErreur) {
     });
   };
 
+  const club = (id) => getState().clubs.find((c) => c.id === id);
+  // Le serveur renvoie le club à jour : on remplace l'ancien dans l'état
+  const majClub = (appel) =>
+    run(async () => dispatch({ type: "UPDATE_CLUB", payload: fromClub(await appel()) }));
+
   return {
-    ...creerActionsLocalesCommunes(dispatch),
+    // Objectif annuel et rappel restent locaux ; les clubs passent par le serveur (ci-dessous)
+    setObjectif: (objectif) => dispatch({ type: "SET_OBJECTIF", objectif }),
+    setRappel: (payload) => dispatch({ type: "SET_RAPPEL", payload }),
+
+    chargerClubs: () =>
+      run(async () => dispatch({ type: "SET_CLUBS", clubs: (await api.clubs.list()).map(fromClub) })),
+    addClub: (data) =>
+      run(async () => dispatch({ type: "ADD_CLUB", payload: fromClub(await api.clubs.create(data)) })),
+    deleteClub: (id) =>
+      run(async () => {
+        await api.clubs.remove(id);
+        dispatch({ type: "DELETE_CLUB", id });
+      }),
+    toggleClub: (id) => {
+      const c = club(id);
+      if (!c) return Promise.resolve(false);
+      return majClub(() => (c.joined ? api.clubs.quitter(id) : api.clubs.rejoindre(id)));
+    },
+    setLivreDuMois: (id, livre) => majClub(() => api.clubs.livreDuMois(id, livre)),
+    addReunion: (id, data) => majClub(() => api.clubs.addReunion(id, data)),
+    deleteReunion: (id, reunionId) => majClub(() => api.clubs.removeReunion(id, reunionId)),
 
     addLivre: (data) =>
       run(async () => {

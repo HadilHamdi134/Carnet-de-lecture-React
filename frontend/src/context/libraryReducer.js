@@ -107,6 +107,13 @@ export function libraryReducer(state, action) {
     case "ADD_CLUB":
       return { ...state, clubs: [...state.clubs, action.payload] };
 
+    // Mode API : le serveur renvoie le club complet, on remplace l'ancien
+    case "UPDATE_CLUB":
+      return { ...state, clubs: state.clubs.map((c) => (c.id === action.payload.id ? action.payload : c)) };
+
+    case "DELETE_CLUB":
+      return { ...state, clubs: state.clubs.filter((c) => c.id !== action.id) };
+
     case "TOGGLE_CLUB":
       return {
         ...state,
@@ -155,7 +162,10 @@ export function libraryReducer(state, action) {
 
     // Mode API : remplace les données par celles du serveur
     case "SET_DATA":
-      return { ...state, livres: action.livres, citations: action.citations };
+      return { ...state, livres: action.livres, citations: action.citations, clubs: action.clubs };
+
+    case "SET_CLUBS":
+      return { ...state, clubs: action.clubs };
 
     default:
       return state;

@@ -1,15 +1,15 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLibrary, useLibraryActions } from "../context/LibraryContext";
 import { formatDate, today } from "../utils/helpers";
 
 function ReunionForm({ onSubmit }) {
   const [form, setForm] = useState({ date: "", lieu: "", sujet: "" });
   const handleChange = (e) => setForm((p) => ({ ...p, [e.target.name]: e.target.value }));
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.date) return;
-    onSubmit(form);
-    setForm({ date: "", lieu: "", sujet: "" });
+    // En mode API, l'action renvoie false si le serveur a refusé : on garde alors la saisie
+    if ((await onSubmit(form)) !== false) setForm({ date: "", lieu: "", sujet: "" });
   };
   return (
     <form className="row gap-s wrap" onSubmit={handleSubmit}>
@@ -23,6 +23,8 @@ function ReunionForm({ onSubmit }) {
 
 function ClubCard({ club, livres, actions }) {
   const [livreDuMois, setLivreDuMois] = useState(club.livreDuMois);
+  // Resynchronise le champ si le livre du mois change côté serveur (autre membre)
+  useEffect(() => setLivreDuMois(club.livreDuMois), [club.livreDuMois]);
 
   // Réunions triées par date ; passées / à venir
   const reunions = useMemo(
@@ -39,13 +41,24 @@ function ClubCard({ club, livres, actions }) {
           <p className="muted">{club.description}</p>
           <span className="tag">👥 {club.membres} membre{club.membres > 1 ? "s" : ""}</span>
         </div>
-        <button
-          type="button"
-          className={club.joined ? "btn" : "btn btn-primary"}
-          onClick={() => actions.toggleClub(club.id)}
-        >
-          {club.joined ? "Quitter le club" : "Rejoindre"}
-        </button>
+        <div className="row gap-s wrap">
+          <button
+            type="button"
+            className={club.joined ? "btn" : "btn btn-primary"}
+            onClick={() => actions.toggleClub(club.id)}
+          >
+            {club.joined ? "Quitter le club" : "Rejoindre"}
+          </button>
+          {club.estCreateur && (
+            <button
+              type="button"
+              className="btn btn-danger"
+              onClick={() => window.confirm(`Supprimer le club « ${club.nom} » pour tous ses membres ?`) && actions.deleteClub(club.id)}
+            >
+              Supprimer le club
+            </button>
+          )}
+        </div>
       </header>
 
       <div className="book-month">
@@ -56,7 +69,7 @@ function ClubCard({ club, livres, actions }) {
               list={`livres-${club.id}`}
               value={livreDuMois}
               onChange={(e) => setLivreDuMois(e.target.value)}
-              onBlur={() => actions.setLivreDuMois(club.id, livreDuMois.trim())}
+              onBlur={() => livreDuMois.trim() !== club.livreDuMois && actions.setLivreDuMois(club.id, livreDuMois.trim())}
               placeholder="Titre — Auteur"
               aria-label="Livre du mois"
             />
@@ -100,11 +113,16 @@ export default function Clubs() {
   const [form, setForm] = useState({ nom: "", description: "" });
 
   const handleChange = (e) => setForm((p) => ({ ...p, [e.target.name]: e.target.value }));
-  const handleSubmit = (e) => {
+  // Mode API : les clubs sont partagés, on récupère les changements faits par les autres membres
+  useEffect(() => {
+    actions.chargerClubs?.();
+  }, [actions]);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.nom.trim()) return;
-    actions.addClub({ nom: form.nom.trim(), description: form.description.trim() });
-    setForm({ nom: "", description: "" });
+    const ok = await actions.addClub({ nom: form.nom.trim(), description: form.description.trim() });
+    if (ok !== false) setForm({ nom: "", description: "" });
   };
 
   const mesClubs = clubs.filter((c) => c.joined);

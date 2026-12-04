@@ -4,6 +4,7 @@ import helmet from "helmet";
 import authRoutes from "./routes/auth.js";
 import livreRoutes from "./routes/livres.js";
 import citationRoutes from "./routes/citations.js";
+import clubRoutes from "./routes/clubs.js";
 import { creerLimiteAuth } from "./middleware/rateLimit.js";
 import { errorHandler, notFound } from "./middleware/errorHandler.js";
 
@@ -21,6 +22,7 @@ app.use("/api/auth/register", creerLimiteAuth());
 app.use("/api/auth", authRoutes);
 app.use("/api/livres", livreRoutes);
 app.use("/api/citations", citationRoutes);
+app.use("/api/clubs", clubRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
