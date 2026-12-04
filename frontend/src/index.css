@@ -62,6 +62,7 @@ ol.ranking { list-style: decimal inside; }
 .user-box { display: flex; align-items: center; gap: 0.6rem; }
 .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--primary-soft); color: var(--primary); display: grid; place-items: center; font-weight: 800; }
 .user-name { font-size: 0.9rem; font-weight: 700; }
+.container > * { min-width: 0; }
 .container { width: 100%; max-width: 1040px; margin: 0 auto; padding: 1.6rem; display: grid; gap: 1.2rem; align-content: start; flex: 1; }
 
 .tabbar { display: none; }
@@ -259,8 +260,9 @@ button.star { cursor: pointer; }
   .topbar { padding: 0.6rem 1rem; flex-wrap: nowrap; gap: 0.5rem; }
   .brand { font-size: 1.1rem; white-space: nowrap; }
   .container { padding: 1.1rem 1rem 6rem; }
+  .brand-badge { display: none; }
   .tabbar {
-    display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
     background: rgb(255 255 255 / 0.95); backdrop-filter: blur(10px); border-top: 1px solid var(--line);
     padding: 0.35rem 0.3rem calc(0.35rem + env(safe-area-inset-bottom));
   }
@@ -274,3 +276,33 @@ button.star { cursor: pointer; }
   .bars li { grid-template-columns: 100px 1fr 24px; }
   .book-month input { min-width: 0; width: 100%; }
 }
+
+/* ---------- Historique, administration ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.tag-danger { background: #fde7e4; color: var(--danger); }
+.brand-badge { margin-left: 0.5rem; padding: 0.1rem 0.5rem; border-radius: 999px; background: var(--primary); color: #fff; font-size: 0.65rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; vertical-align: middle; font-family: inherit; }
+.user-link { display: flex; align-items: center; gap: 0.5rem; text-decoration: none; color: inherit; border-radius: 999px; }
+.user-link:hover .user-name, .user-link.active .user-name { text-decoration: underline; }
+
+.journal { display: grid; gap: 0.6rem; }
+.journal-item { display: flex; align-items: flex-start; gap: 0.8rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.75rem 1rem; }
+.journal-icone { font-size: 1.3rem; line-height: 1.6; }
+.journal-corps { flex: 1; min-width: 0; }
+.journal-corps p { margin: 0.15rem 0 0; }
+.journal-corps strong { overflow-wrap: anywhere; }
+
+.table-wrap { position: relative; overflow-x: auto; margin-top: 0.8rem; }
+.table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.table th { text-align: left; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 0.5rem 0.7rem; border-bottom: 2px solid var(--line); white-space: nowrap; }
+.table td { padding: 0.6rem 0.7rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.table tr:last-child td { border-bottom: 0; }
+.table select { padding: 0.25rem 0.4rem; }
+
+.minibars { margin: 0; }
+.mb-cols { display: flex; align-items: flex-end; gap: 0.5rem; height: 130px; margin-top: 0.6rem; }
+.mb-col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 0.2rem; }
+.mb-bar { width: 100%; max-width: 38px; min-height: 3px; background: var(--primary); border-radius: 6px 6px 0 0; opacity: 0.85; }
+.mb-n { font-size: 0.75rem; font-weight: 800; color: var(--primary); }
+.mb-jour { font-size: 0.7rem; color: var(--muted); }
+.stat-line { display: grid; gap: 0.25rem; margin-bottom: 0.7rem; }
+.stat-line span { font-size: 0.9rem; }

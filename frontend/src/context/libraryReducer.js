@@ -162,7 +162,15 @@ export function libraryReducer(state, action) {
 
     // Mode API : remplace les données par celles du serveur
     case "SET_DATA":
-      return { ...state, livres: action.livres, citations: action.citations, clubs: action.clubs };
+      return {
+        ...state,
+        livres: action.livres,
+        citations: action.citations,
+        clubs: action.clubs,
+        objectif: action.objectif ?? state.objectif,
+        // actif / heure viennent du serveur ; « dernier » (rappel déjà affiché aujourd'hui) reste propre à cet appareil
+        rappel: { ...state.rappel, ...action.rappel },
+      };
 
     case "SET_CLUBS":
       return { ...state, clubs: action.clubs };

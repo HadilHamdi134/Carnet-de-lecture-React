@@ -14,7 +14,7 @@ function LocalAuthProvider({ children }) {
 
   const user = useMemo(() => {
     const u = users.find((x) => x.id === sessionId);
-    return u ? { id: u.id, nom: u.nom, email: u.email } : null;
+    return u ? { id: u.id, nom: u.nom, email: u.email, role: "user" } : null;
   }, [users, sessionId]);
 
   const register = useCallback(
@@ -82,10 +82,25 @@ function ApiAuthProvider({ children }) {
     };
   }, []);
 
+  // Renvoie l'utilisateur (le rôle décide de la page d'accueil : lecteur ou administrateur)
   const ouvrirSession = ({ token, user: u }) => {
     setToken(token);
     setUser(u);
+    return u;
   };
+
+  const modifierProfil = useCallback(async (body) => {
+    const { user: u } = await api.auth.updateMe(body);
+    setUser(u);
+  }, []);
+
+  const supprimerCompte = useCallback(
+    async (motDePasse) => {
+      await api.auth.deleteMe(motDePasse);
+      deconnecter();
+    },
+    [deconnecter],
+  );
 
   const register = useCallback(
     async ({ nom, email, motDePasse }) =>
@@ -99,8 +114,8 @@ function ApiAuthProvider({ children }) {
   );
 
   const value = useMemo(
-    () => ({ user, loading, register, login, logout: deconnecter }),
-    [user, loading, register, login, deconnecter],
+    () => ({ user, loading, register, login, logout: deconnecter, modifierProfil, supprimerCompte }),
+    [user, loading, register, login, deconnecter, modifierProfil, supprimerCompte],
   );
   return <AuthContext value={value}>{children}</AuthContext>;
 }

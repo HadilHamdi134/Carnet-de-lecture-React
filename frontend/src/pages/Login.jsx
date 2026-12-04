@@ -12,7 +12,7 @@ export default function Login() {
   const [chargement, setChargement] = useState(false);
 
   if (loading) return null;
-  if (user) return <Navigate to="/" replace />;
+  if (user) return <Navigate to={user.role === "admin" ? "/admin" : "/"} replace />;
 
   const handleChange = (e) => setForm((p) => ({ ...p, [e.target.name]: e.target.value }));
 
@@ -21,8 +21,8 @@ export default function Login() {
     setErreur("");
     setChargement(true);
     try {
-      await login(form);
-      navigate(location.state?.from ?? "/", { replace: true });
+      const connecte = await login(form);
+      navigate(location.state?.from ?? (connecte?.role === "admin" ? "/admin" : "/"), { replace: true });
     } catch (err) {
       setErreur(err.message);
     } finally {

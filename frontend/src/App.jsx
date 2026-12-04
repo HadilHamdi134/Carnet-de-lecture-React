@@ -12,6 +12,14 @@ import Portrait from "./pages/Portrait";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import NotFound from "./pages/NotFound";
+import Historique from "./pages/Historique";
+import Profil from "./pages/Profil";
+import AdminRoute from "./components/AdminRoute";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminUtilisateurs from "./pages/admin/AdminUtilisateurs";
+import AdminContenus from "./pages/admin/AdminContenus";
+import AdminHistorique from "./pages/admin/AdminHistorique";
+import { modeApi } from "./services/api";
 
 export default function App() {
   return (
@@ -31,6 +39,18 @@ export default function App() {
           <Route path="clubs" element={<Clubs />} />
           <Route path="portrait" element={<Portrait />} />
           <Route path="accueil" element={<Navigate to="/" replace />} />
+
+          {/* Historique, compte et administration : nécessitent le serveur (mode API) */}
+          {modeApi && <Route path="historique" element={<Historique />} />}
+          {modeApi && <Route path="profil" element={<Profil />} />}
+          {modeApi && (
+            <Route path="admin" element={<AdminRoute />}>
+              <Route index element={<AdminDashboard />} />
+              <Route path="utilisateurs" element={<AdminUtilisateurs />} />
+              <Route path="contenus" element={<AdminContenus />} />
+              <Route path="historique" element={<AdminHistorique />} />
+            </Route>
+          )}
         </Route>
       </Route>
 

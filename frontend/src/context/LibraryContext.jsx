@@ -12,7 +12,7 @@ const LibraryStatusContext = createContext(null);
 const cleStockage = (userId) => `carnet:data:${userId}`;
 
 // En mode API, livres et citations viennent du serveur : on ne garde en local
-// que ce qui n'a pas d'API (objectif, rappel).
+// que « dernier » (date du dernier rappel affiché sur cet appareil).
 const sansDonneesServeur = (s) => (modeApi ? { ...s, livres: [], citations: [], clubs: [] } : s);
 
 function charger(userId) {
@@ -45,14 +45,16 @@ export function LibraryProvider({ userId, children }) {
   useEffect(() => {
     if (!modeApi) return undefined;
     let annule = false;
-    Promise.all([api.livres.list(), api.citations.list(), api.clubs.list()])
-      .then(([livres, citations, clubs]) => {
+    Promise.all([api.livres.list(), api.citations.list(), api.clubs.list(), api.objectif.get()])
+      .then(([livres, citations, clubs, obj]) => {
         if (annule) return;
         dispatch({
           type: "SET_DATA",
           livres: livres.map(fromLivre),
           citations: citations.map(fromCitation),
           clubs: clubs.map(fromClub),
+          objectif: obj.objectif,
+          rappel: { actif: obj.rappelActif, heure: obj.rappelHeure },
         });
       })
       .catch((e) => !annule && setErreur(e.message))

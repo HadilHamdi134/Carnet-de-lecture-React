@@ -3,7 +3,7 @@ import { api, corpsCitation, corpsLivre, fromCitation, fromClub, fromLivre } fro
 import { clamp, today, uid } from "../utils/helpers";
 
 // Mode local : objectif annuel, rappel quotidien et clubs sont stockés dans le navigateur.
-// (En mode API, seuls l'objectif et le rappel restent locaux ; les clubs sont sur le serveur.)
+// (En mode API, ces trois éléments sont enregistrés sur le serveur.)
 export const creerActionsLocalesCommunes = (dispatch) => ({
   setObjectif: (objectif) => dispatch({ type: "SET_OBJECTIF", objectif }),
   setRappel: (payload) => dispatch({ type: "SET_RAPPEL", payload }),
@@ -76,14 +76,31 @@ export function creerActionsApi(dispatch, getState, setErreur) {
   };
 
   const club = (id) => getState().clubs.find((c) => c.id === id);
+
+  // Tape-t-on « 1 » puis « 12 » dans le champ objectif ? Un seul appel serveur, 500 ms après la dernière modification.
+  let minuteur = null;
+  const planifierSauvegarde = () => {
+    clearTimeout(minuteur);
+    minuteur = setTimeout(() => {
+      const { objectif, rappel } = getState();
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(rappel.heure)) return; // champ heure vide en cours de saisie
+      run(() => api.objectif.update({ objectif, rappelActif: rappel.actif, rappelHeure: rappel.heure }));
+    }, 500);
+  };
   // Le serveur renvoie le club à jour : on remplace l'ancien dans l'état
   const majClub = (appel) =>
     run(async () => dispatch({ type: "UPDATE_CLUB", payload: fromClub(await appel()) }));
 
   return {
-    // Objectif annuel et rappel restent locaux ; les clubs passent par le serveur (ci-dessous)
-    setObjectif: (objectif) => dispatch({ type: "SET_OBJECTIF", objectif }),
-    setRappel: (payload) => dispatch({ type: "SET_RAPPEL", payload }),
+    // Objectif et rappel : mise à jour immédiate de l'écran, puis sauvegarde groupée sur le serveur
+    setObjectif: (objectif) => {
+      dispatch({ type: "SET_OBJECTIF", objectif });
+      planifierSauvegarde();
+    },
+    setRappel: (payload) => {
+      dispatch({ type: "SET_RAPPEL", payload });
+      if ("actif" in payload || "heure" in payload) planifierSauvegarde();
+    },
 
     chargerClubs: () =>
       run(async () => dispatch({ type: "SET_CLUBS", clubs: (await api.clubs.list()).map(fromClub) })),

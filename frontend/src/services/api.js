@@ -16,7 +16,9 @@ export const setUnauthorizedHandler = (fn) => {
   onUnauthorized = fn;
 };
 
-async function request(path, { method = "GET", body } = {}) {
+// garder401 : une réponse 401 est une erreur métier (ex. mauvais mot de passe de confirmation),
+// pas un token expiré : on ne déconnecte pas l'utilisateur.
+async function request(path, { method = "GET", body, garder401 = false } = {}) {
   const headers = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
   const token = getToken();
@@ -36,7 +38,7 @@ async function request(path, { method = "GET", body } = {}) {
   if (res.status === 204) return null;
   const data = await res.json().catch(() => null);
   if (!res.ok) {
-    if (res.status === 401 && token) onUnauthorized?.();
+    if (res.status === 401 && token && !garder401) onUnauthorized?.();
     const err = new Error(data?.message ?? `Erreur ${res.status}`);
     err.status = res.status;
     throw err;
@@ -92,6 +94,12 @@ export const corpsCitation = (c) => ({
   ...("livreId" in c ? { livre: c.livreId || null } : {}),
 });
 
+// ?a=1&b=2 à partir d'un objet (valeurs vides ignorées)
+const qs = (params = {}) => {
+  const p = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== "" && v !== null));
+  return p.size ? `?${p}` : "";
+};
+
 const clubUrl = (id, suite = "") => `/clubs/${id}${suite}`;
 
 export const api = {
@@ -99,6 +107,30 @@ export const api = {
     register: (body) => request("/auth/register", { method: "POST", body }),
     login: (body) => request("/auth/login", { method: "POST", body }),
     me: () => request("/auth/me"),
+    updateMe: (body) => request("/auth/me", { method: "PUT", body, garder401: true }),
+    deleteMe: (motDePasse) => request("/auth/me", { method: "DELETE", body: { motDePasse }, garder401: true }),
+  },
+  objectif: {
+    get: () => request("/objectif"),
+    update: (body) => request("/objectif", { method: "PUT", body }),
+    reset: () => request("/objectif", { method: "DELETE" }),
+  },
+  historique: {
+    list: (params) => request(`/historique${qs(params)}`),
+    remove: (id) => request(`/historique/${id}`, { method: "DELETE" }),
+    clear: () => request("/historique", { method: "DELETE" }),
+  },
+  admin: {
+    stats: () => request("/admin/stats"),
+    utilisateurs: (q) => request(`/admin/utilisateurs${qs({ q })}`),
+    creerUtilisateur: (body) => request("/admin/utilisateurs", { method: "POST", body }),
+    modifierUtilisateur: (id, body) => request(`/admin/utilisateurs/${id}`, { method: "PUT", body }),
+    supprimerUtilisateur: (id) => request(`/admin/utilisateurs/${id}`, { method: "DELETE" }),
+    historique: (params) => request(`/admin/historique${qs(params)}`),
+    citations: () => request("/admin/citations"),
+    supprimerCitation: (id) => request(`/admin/citations/${id}`, { method: "DELETE" }),
+    clubs: () => request("/admin/clubs"),
+    supprimerClub: (id) => request(`/admin/clubs/${id}`, { method: "DELETE" }),
   },
   livres: {
     list: () => request("/livres"),
