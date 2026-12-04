@@ -1,6 +1,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { demarrer } from "./helpers.js";
+import { completerRoles } from "../src/services/comptes.js";
 
 let api, admin, alice, bob;
 before(async () => {
@@ -150,4 +151,15 @@ test("journal global : filtrable par utilisateur, action et entité, avec le nom
   const suppr = await api.req("GET", "/admin/historique?action=suppression&entite=compte", { token: admin.token });
   assert.ok(suppr.body.items.length >= 1 && suppr.body.items.every((h) => h.action === "suppression" && h.entite === "compte"));
   assert.ok(suppr.body.items.some((h) => /supprimé par un administrateur/.test(h.detail)), "la suppression est tracée au nom de l'admin");
+});
+
+test("migration : un compte ancien sans champ « role » reçoit « user » ; les admins ne sont pas touchés", async () => {
+  const { default: User } = await import("../src/models/User.js");
+  // insertion brute, comme un compte créé avant l'ajout des rôles
+  await User.collection.insertOne({ nom: "Ancien", email: "ancien@test.fr", password: "x" });
+  assert.equal((await User.collection.findOne({ email: "ancien@test.fr" })).role, undefined);
+  assert.equal(await completerRoles(), 1);
+  assert.equal((await User.collection.findOne({ email: "ancien@test.fr" })).role, "user");
+  assert.equal(await completerRoles(), 0, "idempotent");
+  assert.equal((await User.findOne({ email: admin.email })).role, "admin");
 });

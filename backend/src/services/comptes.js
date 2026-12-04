@@ -5,6 +5,13 @@ import Club from "../models/Club.js";
 import Objectif from "../models/Objectif.js";
 import Historique from "../models/Historique.js";
 
+// Migration légère : les comptes créés avant l'ajout des rôles reçoivent explicitement role: "user".
+// Idempotent, lancé à chaque démarrage de l'API. Renvoie le nombre de comptes corrigés.
+export async function completerRoles() {
+  const r = await User.updateMany({ role: { $exists: false } }, { $set: { role: "user" } });
+  return r.modifiedCount;
+}
+
 export const nombreAdmins = () => User.countDocuments({ role: "admin" });
 
 // Supprime un compte et tout ce qui lui appartient.
