@@ -18,6 +18,10 @@ router.post(
     if (typeof motDePasse !== "string" || motDePasse.length < 8) {
       return res.status(400).json({ message: "Le mot de passe doit contenir au moins 8 caractères." });
     }
+    // 409 explicite si l'e-mail est déjà pris (l'index unique reste le filet de sécurité)
+    if (typeof email === "string" && (await User.exists({ email: email.trim().toLowerCase() }))) {
+      return res.status(409).json({ message: "Un compte existe déjà avec cet e-mail." });
+    }
     const hash = await bcrypt.hash(motDePasse, 10); // hachage + sel automatique
     const user = await User.create({ nom, email, password: hash });
     res.status(201).json({ token: signer(user), user: publicUser(user) });

@@ -9,7 +9,10 @@ export function errorHandler(err, _req, res, _next) {
     return res.status(400).json({ message: Object.values(err.errors).map((e) => e.message).join(" ") });
   }
   if (err.name === "CastError") return res.status(400).json({ message: "Identifiant invalide" });
-  if (err.code === 11000) return res.status(409).json({ message: "Cette valeur existe déjà" });
+  if (err.code === 11000) {
+    const champ = Object.keys(err.keyPattern ?? {})[0];
+    return res.status(409).json({ message: champ === "email" ? "Un compte existe déjà avec cet e-mail." : "Cette valeur existe déjà" });
+  }
   if (err.type === "entity.parse.failed") return res.status(400).json({ message: "JSON invalide" });
 
   const status = err.status ?? 500;

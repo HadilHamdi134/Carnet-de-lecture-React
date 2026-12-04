@@ -1,11 +1,14 @@
 import "dotenv/config";
 import mongoose from "mongoose";
 import app from "./app.js";
+import { verifierConfig } from "./config/env.js";
 
-const { PORT = 5000, MONGO_URI, JWT_SECRET } = process.env;
+const { PORT = 5000, MONGO_URI } = process.env;
 
-if (!MONGO_URI || !JWT_SECRET) {
-  console.error("MONGO_URI et JWT_SECRET sont obligatoires (voir .env.example).");
+const erreursConfig = verifierConfig();
+if (erreursConfig.length) {
+  erreursConfig.forEach((e) => console.error("Configuration invalide :", e));
+  console.error("Voir backend/.env.example.");
   process.exit(1);
 }
 

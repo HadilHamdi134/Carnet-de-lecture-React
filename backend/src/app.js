@@ -4,6 +4,7 @@ import helmet from "helmet";
 import authRoutes from "./routes/auth.js";
 import livreRoutes from "./routes/livres.js";
 import citationRoutes from "./routes/citations.js";
+import { creerLimiteAuth } from "./middleware/rateLimit.js";
 import { errorHandler, notFound } from "./middleware/errorHandler.js";
 
 // app.js : construit l'application (sans écouter) -> facile à tester.
@@ -15,6 +16,8 @@ app.use(cors({ origin: process.env.CORS_ORIGIN?.split(",") ?? "http://localhost:
 app.use(express.json({ limit: "10kb" }));
 
 app.get("/api/health", (_req, res) => res.json({ ok: true }));
+app.use("/api/auth/login", creerLimiteAuth());
+app.use("/api/auth/register", creerLimiteAuth());
 app.use("/api/auth", authRoutes);
 app.use("/api/livres", livreRoutes);
 app.use("/api/citations", citationRoutes);
