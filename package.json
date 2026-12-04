@@ -1,0 +1,13 @@
+{
+  "name": "carnet-de-lecture",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Carnet de lecture : frontend React, backend Express/MongoDB, tests",
+  "scripts": {
+    "install:all": "npm --prefix frontend install && npm --prefix backend install && npm --prefix e2e install",
+    "seed": "npm --prefix backend run seed",
+    "test": "npm run test:api && npm run test:e2e",
+    "test:api": "npm --prefix backend test",
+    "test:e2e": "npm --prefix e2e test"
+  }
+}
