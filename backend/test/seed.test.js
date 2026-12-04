@@ -9,15 +9,15 @@ after(() => api.arreter());
 
 test("le seed crée un compte de démo utilisable avec ses livres, citations et clubs", async () => {
   const r = await peupler();
-  assert.equal(r.livres, 8);
+  assert.equal(r.livres, 14);
 
   const login = await api.req("POST", "/auth/login", { body: { email: DEMO.email, motDePasse: DEMO.motDePasse } });
   assert.equal(login.status, 200);
   const { token } = login.body;
 
   const livres = await api.req("GET", "/livres", { token });
-  assert.equal(livres.body.length, 8);
-  assert.equal(livres.body.filter((l) => l.statut === "termine").length, 5);
+  assert.equal(livres.body.length, 14);
+  assert.equal(livres.body.filter((l) => l.statut === "termine").length, 11);
   assert.ok(livres.body.filter((l) => l.statut === "termine").every((l) => l.dateFin && l.pagesLues === l.totalPages));
 
   const citations = await api.req("GET", "/citations", { token });
@@ -40,7 +40,7 @@ test("relancer le seed ne crée pas de doublons et épargne les autres comptes",
   await peupler();
 
   const login = await api.req("POST", "/auth/login", { body: { email: DEMO.email, motDePasse: DEMO.motDePasse } });
-  assert.equal((await api.req("GET", "/livres", { token: login.body.token })).body.length, 8);
+  assert.equal((await api.req("GET", "/livres", { token: login.body.token })).body.length, 14);
   assert.equal((await api.req("GET", "/clubs", { token: login.body.token })).body.length, 2);
   assert.equal((await api.req("GET", "/livres", { token: autre.token })).body.length, 1, "les données des autres comptes sont intactes");
 });

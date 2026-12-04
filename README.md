@@ -41,7 +41,7 @@ Avec `npm run seed`, deux comptes sont créés :
 
 | Rôle | E-mail | Mot de passe | Arrive sur |
 |---|---|---|---|
-| Lecteur | `demo@carnet.fr` | `motdepasse123` | son carnet (8 livres, 4 citations, objectif, historique) |
+| Lecteur | `demo@carnet.fr` | `motdepasse123` | son carnet (14 livres dont 11 terminés, 4 citations, objectif, historique) |
 | Administrateur | `admin@carnet.fr` | `admin12345` | le tableau de bord d'administration |
 
 Le seed ajoute aussi 5 lecteurs « de figuration » (qui partagent des citations) et 2 clubs à rejoindre. Il est relançable : il ne recrée que les comptes de démonstration, jamais vos propres comptes. Pour donner le rôle administrateur à un compte existant : `npm run promouvoir -- email@exemple.fr` (dans `backend/`). L'inscription ne peut jamais créer d'administrateur.

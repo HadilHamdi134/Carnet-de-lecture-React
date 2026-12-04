@@ -31,9 +31,15 @@ const LIVRES = [
   { cle: "dune", titre: "Dune", auteur: "Frank Herbert", genre: "Science-fiction", totalPages: 612, pagesLues: 612, statut: "termine", note: 4, citationFavorite: "La peur tue l'esprit.", ajout: date(2, 5), fin: date(3, 14) },
   { titre: "Les Fleurs du mal", auteur: "Charles Baudelaire", genre: "Poésie", totalPages: 240, pagesLues: 240, statut: "termine", note: 4, ajout: date(3, 16), fin: date(4, 1) },
   { titre: "Le Meilleur des mondes", auteur: "Aldous Huxley", genre: "Science-fiction", totalPages: 288, pagesLues: 288, statut: "termine", note: 4, ajout: date(4, 3), fin: date(4, 25) },
-  { titre: "Ainsi parlait Zarathoustra", auteur: "Friedrich Nietzsche", genre: "Philosophie", totalPages: 420, pagesLues: 150, statut: "en-cours", ajout: date(5, 2) },
-  { titre: "Le Nom de la rose", auteur: "Umberto Eco", genre: "Policier", totalPages: 560, pagesLues: 0, statut: "a-lire", ajout: date(5, 10) },
-  { titre: "Le Seigneur des anneaux", auteur: "J. R. R. Tolkien", genre: "Fantasy", totalPages: 1200, pagesLues: 0, statut: "a-lire", ajout: date(5, 11) },
+  { titre: "Le Crime de l'Orient-Express", auteur: "Agatha Christie", genre: "Policier", totalPages: 256, pagesLues: 256, statut: "termine", note: 4, ajout: date(4, 27), fin: date(5, 6) },
+  { titre: "Le Hobbit", auteur: "J. R. R. Tolkien", genre: "Fantasy", totalPages: 310, pagesLues: 310, statut: "termine", note: 5, ajout: date(5, 7), fin: date(5, 24) },
+  { titre: "Sapiens", auteur: "Yuval Noah Harari", genre: "Histoire", totalPages: 512, pagesLues: 512, statut: "termine", note: 4, ajout: date(5, 25), fin: date(6, 28) },
+  { titre: "Un lieu pour vivre", auteur: "Virginia Woolf", genre: "Essai", totalPages: 120, pagesLues: 120, statut: "termine", note: 3, ajout: date(6, 29), fin: date(7, 8) },
+  { titre: "Mémoires d'Hadrien", auteur: "Marguerite Yourcenar", genre: "Biographie", totalPages: 330, pagesLues: 330, statut: "termine", note: 5, ajout: date(7, 9), fin: date(8, 2) },
+  { titre: "Les Misérables", auteur: "Victor Hugo", genre: "Roman", totalPages: 1488, pagesLues: 1488, statut: "termine", note: 5, ajout: date(8, 3), fin: date(10, 12) },
+  { titre: "Ainsi parlait Zarathoustra", auteur: "Friedrich Nietzsche", genre: "Philosophie", totalPages: 420, pagesLues: 150, statut: "en-cours", ajout: date(10, 14) },
+  { titre: "Le Nom de la rose", auteur: "Umberto Eco", genre: "Policier", totalPages: 560, pagesLues: 0, statut: "a-lire", ajout: date(10, 20) },
+  { titre: "Le Seigneur des anneaux", auteur: "J. R. R. Tolkien", genre: "Fantasy", totalPages: 1200, pagesLues: 0, statut: "a-lire", ajout: date(10, 21) },
 ];
 
 const CITATIONS = [
