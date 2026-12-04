@@ -19,6 +19,15 @@ after(async () => {
   await stack?.arreter();
 });
 
+test("page de présentation : hero, aperçus et bouton « Commencer mon carnet »", async () => {
+  await page.goto(url);
+  await page.waitForURL(`${url}/bienvenue`);
+  assert.equal(await page.locator(".phone").count(), 2);
+  assert.match(await texte("h1"), /Carnet\s+de lecture/);
+  await page.click("text=Commencer mon carnet");
+  await page.waitForURL(`${url}/inscription`);
+});
+
 test("inscription, mot de passe haché (jamais en clair) et chargement des exemples", async () => {
   await inscrire(page, url, { nom: "Hadil Hamdi", email: "h@test.tn" });
   const users = await page.evaluate(() => localStorage.getItem("carnet:users"));

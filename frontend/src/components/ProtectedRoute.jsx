@@ -18,6 +18,8 @@ export default function ProtectedRoute() {
   }
 
   if (!user) {
+    // Visiteur sur la racine : page de présentation ; ailleurs : connexion
+    if (location.pathname === "/") return <Navigate to="/bienvenue" replace />;
     return <Navigate to="/connexion" replace state={{ from: location.pathname }} />;
   }
 

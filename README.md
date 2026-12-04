@@ -173,6 +173,10 @@ Le **frontend** joue le rôle de vue : pages et composants React, qui appellent 
 | Mon compte | POST `/auth/register` | GET `/auth/me` | PUT `/auth/me` | DELETE `/auth/me` |
 | Utilisateurs (admin) | POST `/admin/utilisateurs` | GET (liste, détail) | PUT (nom, e-mail, rôle, mot de passe) | DELETE (cascade) |
 
+### Interface
+
+Le design suit la maquette « Accueil & Étagère » : palette lavande / pêche / vert / jaune, titres Fraunces, page de présentation publique (`/bienvenue`, avec le bouton « Commencer mon carnet » et deux aperçus), accueil avec lecture en cours, anneau du défi, badges et rappel, étagère 3D sur deux étagères remplies de haut en bas (dernier livre penché, emplacement « + »), carte de citation préférée, et sur mobile une barre d'onglets en texte.
+
 ### Rôles et tableaux de bord
 
 - **Lecteur** (`user`) : tableau de bord personnel (`/`), livres, étagère 3D, citations, défi, clubs, portrait, **historique** (`/historique`) et **compte** (`/profil`).

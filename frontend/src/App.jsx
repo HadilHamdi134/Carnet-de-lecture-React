@@ -12,6 +12,7 @@ import Portrait from "./pages/Portrait";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import NotFound from "./pages/NotFound";
+import Bienvenue from "./pages/Bienvenue";
 import Historique from "./pages/Historique";
 import Profil from "./pages/Profil";
 import AdminRoute from "./components/AdminRoute";
@@ -24,6 +25,7 @@ import { modeApi } from "./services/api";
 export default function App() {
   return (
     <Routes>
+      <Route path="/bienvenue" element={<Bienvenue />} />
       <Route path="/connexion" element={<Login />} />
       <Route path="/inscription" element={<Register />} />
 

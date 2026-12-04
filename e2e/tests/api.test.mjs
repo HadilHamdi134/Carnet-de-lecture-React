@@ -92,10 +92,11 @@ test("déconnexion, mauvais mot de passe refusé, puis reconnexion", async () =>
   await page.waitForURL(`${url}/`);
 });
 
-test("jeton invalide : retour automatique à la connexion", async () => {
+test("jeton invalide : déconnexion automatique (page de présentation ou connexion)", async () => {
   await page.evaluate(() => localStorage.setItem("carnet:token", "jeton.invalide.x"));
   await page.reload();
-  await page.waitForURL(`${url}/connexion`, { timeout: 10000 });
+  await page.waitForURL(/\/(connexion|bienvenue)$/, { timeout: 10000 });
+  assert.equal(await page.evaluate(() => localStorage.getItem("carnet:token")), null);
 });
 
 test("un second lecteur ne voit pas les données du premier", async () => {

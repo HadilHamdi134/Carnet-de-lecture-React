@@ -37,7 +37,7 @@ export default function Etagere() {
         <p className="muted">
           {termines.length === 0
             ? "Terminez un livre pour le voir apparaître ici."
-            : `${termines.length} livre${termines.length > 1 ? "s" : ""} terminé${termines.length > 1 ? "s" : ""}. La couleur dépend du genre, l'épaisseur du nombre de pages.`}
+            : `${termines.length} livre${termines.length > 1 ? "s" : ""} terminé${termines.length > 1 ? "s" : ""}. La couleur dépend du genre, l'épaisseur du nombre de pages. Survolez un livre pour voir son titre, cliquez pour l'ouvrir.`}
         </p>
       </header>
 
@@ -50,8 +50,8 @@ export default function Etagere() {
       </Suspense>
 
       <ul className="legend" aria-label="Légende des couleurs">
-        {Object.entries(GENRES).map(([genre, couleur]) => (
-          <li key={genre} className={genresPresents.has(genre) ? "" : "dim"}>
+        {Object.entries(GENRES).filter(([genre]) => genresPresents.has(genre)).map(([genre, couleur]) => (
+          <li key={genre}>
             <span className="swatch" style={{ background: couleur }} /> {genre}
           </li>
         ))}

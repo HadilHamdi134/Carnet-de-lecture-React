@@ -18,7 +18,7 @@ function disposer(livres) {
   let rangee = 0;
   let x = debut;
   livres.forEach((livre) => {
-    const epaisseur = Math.min(0.5, 0.14 + (livre.totalPages / 1000) * 0.3);
+    const epaisseur = Math.min(0.62, 0.2 + (livre.totalPages / 1000) * 0.42);
     const hauteur = 0.85 + (hashId(livre.id) % 6) * 0.075;
     if (x + epaisseur > LARGEUR / 2 - 0.9) {
       rangee += 1;
@@ -131,8 +131,17 @@ function EmplacementAjout({ slot, onClick }) {
 
 export default function Etagere3D({ livres, onSelect, onAjouter }) {
   const [survol, setSurvol] = useState(null);
-  const { items, slot, rangees } = useMemo(() => disposer(livres), [livres]);
-  const hauteurTotale = rangees * HAUTEUR_RANGEE;
+  const { items: itemsBruts, slot: slotBrut, rangees } = useMemo(() => disposer(livres), [livres]);
+  const nbRangees = Math.max(2, rangees); // au moins deux étagères, même presque vide
+  const hauteurTotale = nbRangees * HAUTEUR_RANGEE;
+  // On remplit de haut en bas, comme la maquette : la rangée 0 est l'étagère du haut
+  const { items, slot } = useMemo(
+    () => ({
+      items: itemsBruts.map((it) => ({ ...it, rangee: nbRangees - 1 - it.rangee })),
+      slot: { ...slotBrut, rangee: nbRangees - 1 - slotBrut.rangee },
+    }),
+    [itemsBruts, slotBrut, nbRangees],
+  );
 
   return (
     <div className="etagere-wrap">
@@ -142,7 +151,7 @@ export default function Etagere3D({ livres, onSelect, onAjouter }) {
         <directionalLight position={[3, hauteurTotale + 3, 6]} intensity={1.1} />
 
         {/* Planches */}
-        {Array.from({ length: rangees }, (_, i) => (
+        {Array.from({ length: nbRangees }, (_, i) => (
           <mesh key={i} position={[0, i * HAUTEUR_RANGEE, 0]}>
             <boxGeometry args={[LARGEUR + 0.4, 0.1, PROFONDEUR + 0.1]} />
             <meshStandardMaterial color="#c9ad84" roughness={0.7} />
@@ -167,19 +176,18 @@ export default function Etagere3D({ livres, onSelect, onAjouter }) {
           enablePan={false}
           enableZoom={false}
           maxPolarAngle={Math.PI / 1.9}
-          minPolarAngle={Math.PI / 2.6}
+          minPolarAngle={Math.PI / 2.2}
           minAzimuthAngle={-Math.PI / 6}
           maxAzimuthAngle={Math.PI / 6}
         />
       </Canvas>
 
-      <div className="etagere-info" role="status">
-        {survol ? (
+      {/* Bulle visible seulement quand un livre est survolé ; cliquer ouvre sa fiche, glisser pivote */}
+      <div className="etagere-info" role="status" hidden={!survol}>
+        {survol && (
           <>
             <strong>{survol.titre}</strong> — {survol.auteur} · {survol.genre}
           </>
-        ) : (
-          "Survolez un livre pour voir son titre, cliquez pour l'ouvrir. Faites glisser pour pivoter."
         )}
       </div>
     </div>
