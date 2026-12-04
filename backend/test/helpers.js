@@ -46,11 +46,20 @@ export async function demarrer({ port = 0 } = {}) {
     return { token: r.body.token, user: r.body.user, email };
   }
 
+  // Crée un administrateur directement en base (l'inscription ne peut pas en créer), puis se connecte
+  async function creerAdmin(nom = "Admin", email = `admin-${crypto.randomBytes(3).toString("hex")}@test.fr`) {
+    const { default: User } = await import("../src/models/User.js");
+    const bcrypt = (await import("bcrypt")).default;
+    await User.create({ nom, email, role: "admin", password: await bcrypt.hash("motdepasse123", 10) });
+    const r = await req("POST", "/auth/login", { body: { email, motDePasse: "motdepasse123" } });
+    return { token: r.body.token, user: r.body.user, email };
+  }
+
   async function arreter() {
     await mongoose.connection.dropDatabase();
     await mongoose.disconnect();
     await new Promise((resolve) => serveur.close(resolve));
   }
 
-  return { base, req, inscrire, arreter };
+  return { base, req, inscrire, creerAdmin, arreter };
 }

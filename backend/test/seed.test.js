@@ -51,7 +51,9 @@ test("un utilisateur de démo peut rejoindre un club créé par le seed", async 
   const avant = club.nbMembres;
   const r = await api.req("POST", `/clubs/${club._id}/rejoindre`, { token: login.body.token });
   assert.equal(r.body.nbMembres, avant + 1);
-  await peupler(); // le seed supprime l'appartenance de la démo
-  const apres = (await api.req("GET", "/clubs", { token: login.body.token })).body;
+  await peupler(); // le seed recrée la démo : l'ancien token ne correspond plus à aucun compte
+  assert.equal((await api.req("GET", "/clubs", { token: login.body.token })).status, 401);
+  const nouveau = await api.req("POST", "/auth/login", { body: { email: DEMO.email, motDePasse: DEMO.motDePasse } });
+  const apres = (await api.req("GET", "/clubs", { token: nouveau.body.token })).body;
   assert.ok(apres.every((c) => !c.joined));
 });

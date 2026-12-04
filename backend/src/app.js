@@ -5,6 +5,9 @@ import authRoutes from "./routes/auth.js";
 import livreRoutes from "./routes/livres.js";
 import citationRoutes from "./routes/citations.js";
 import clubRoutes from "./routes/clubs.js";
+import objectifRoutes from "./routes/objectif.js";
+import historiqueRoutes from "./routes/historique.js";
+import adminRoutes from "./routes/admin.js";
 import { creerLimiteAuth } from "./middleware/rateLimit.js";
 import { errorHandler, notFound } from "./middleware/errorHandler.js";
 
@@ -23,6 +26,9 @@ app.use("/api/auth", authRoutes);
 app.use("/api/livres", livreRoutes);
 app.use("/api/citations", citationRoutes);
 app.use("/api/clubs", clubRoutes);
+app.use("/api/objectif", objectifRoutes);
+app.use("/api/historique", historiqueRoutes);
+app.use("/api/admin", adminRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

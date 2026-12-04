@@ -11,8 +11,11 @@ import User from "./models/User.js";
 import Livre from "./models/Livre.js";
 import Citation from "./models/Citation.js";
 import Club from "./models/Club.js";
+import Objectif from "./models/Objectif.js";
+import Historique from "./models/Historique.js";
 
 export const DEMO = { nom: "Lectrice Démo", email: "demo@carnet.fr", motDePasse: "motdepasse123" };
+export const ADMIN = { nom: "Administrateur", email: "admin@carnet.fr", motDePasse: "admin12345" };
 
 const annee = new Date().getFullYear();
 const date = (mois, jour) => new Date(Date.UTC(annee, mois - 1, jour, 12));
@@ -68,7 +71,7 @@ const CLUBS = [
   },
 ];
 
-const emailsSeed = [DEMO.email, ...LECTEURS.map((l) => l.email)];
+const emailsSeed = [DEMO.email, ADMIN.email, ...LECTEURS.map((l) => l.email)];
 
 // Supprime les anciennes données de démonstration, puis les recrée. Suppose la connexion déjà ouverte.
 export async function peupler() {
@@ -77,6 +80,8 @@ export async function peupler() {
   await Promise.all([
     Livre.deleteMany({ owner: { $in: ids } }),
     Citation.deleteMany({ owner: { $in: ids } }),
+    Objectif.deleteMany({ owner: { $in: ids } }),
+    Historique.deleteMany({ user: { $in: ids } }),
     Club.deleteMany({ createur: { $in: ids } }),
     Club.updateMany({}, { $pull: { membres: { $in: ids } } }),
   ]);
@@ -84,6 +89,7 @@ export async function peupler() {
 
   const hash = (mdp) => bcrypt.hash(mdp, 10);
   const demo = await User.create({ nom: DEMO.nom, email: DEMO.email, password: await hash(DEMO.motDePasse) });
+  await User.create({ nom: ADMIN.nom, email: ADMIN.email, role: "admin", password: await hash(ADMIN.motDePasse) });
   const lecteurs = {};
   for (const l of LECTEURS) {
     lecteurs[l.email] = await User.create({ nom: l.nom, email: l.email, password: await hash(crypto.randomBytes(24).toString("hex")) });
@@ -98,6 +104,17 @@ export async function peupler() {
   for (const { livre, ajout, ...champs } of CITATIONS) {
     await Citation.create({ ...champs, livre: livre ? livres[livre] : null, owner: demo._id, createdAt: ajout });
   }
+
+  await Objectif.create({ owner: demo._id, objectif: 10, rappelActif: true, rappelHeure: "20:00" });
+  // Quelques lignes d'historique pour que les écrans ne soient pas vides au premier lancement
+  const il = (n) => new Date(Date.now() - n * 3600000);
+  await Historique.insertMany([
+    { user: demo._id, action: "inscription", entite: "compte", libelle: demo.nom, createdAt: il(72) },
+    { user: demo._id, action: "creation", entite: "livre", libelle: "Dune", detail: "Frank Herbert · 612 pages", createdAt: il(48) },
+    { user: demo._id, action: "modification", entite: "livre", libelle: "Dune", detail: "statut : en-cours → termine", createdAt: il(30) },
+    { user: demo._id, action: "creation", entite: "citation", libelle: "La peur tue l'esprit.", createdAt: il(24) },
+    { user: demo._id, action: "connexion", entite: "compte", libelle: demo.nom, createdAt: il(2) },
+  ]);
 
   // Citations partagées par les autres lecteurs (onglet « Communauté »)
   for (const l of LECTEURS) {
@@ -134,7 +151,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     await mongoose.connect(MONGO_URI);
     const r = await peupler();
     console.log(`Données de départ créées : ${r.livres} livres, ${r.citations} citations, ${r.clubs} clubs, ${r.lecteurs} lecteurs.`);
-    console.log(`Connexion de démonstration : ${DEMO.email} / ${DEMO.motDePasse}`);
+    console.log(`Lecteur : ${DEMO.email} / ${DEMO.motDePasse}`);
+    console.log(`Administrateur : ${ADMIN.email} / ${ADMIN.motDePasse}`);
   } catch (err) {
     console.error("Échec du seed :", err.message);
     process.exitCode = 1;
