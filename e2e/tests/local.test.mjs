@@ -28,6 +28,22 @@ test("page de présentation : hero, aperçus et bouton « Commencer mon carnet �
   await page.waitForURL(`${url}/inscription`);
 });
 
+test("polices embarquées : Fraunces et Nunito chargées sans requête externe", async () => {
+  const externes = [];
+  const surRequete = (r) => {
+    if (!r.url().startsWith(url)) externes.push(r.url());
+  };
+  page.on("request", surRequete);
+  await page.reload();
+  await page.waitForSelector("h1");
+  await page.evaluate(() => document.fonts.ready);
+  page.off("request", surRequete);
+  const familles = await page.evaluate(() => [...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family.replace(/"/g, "")));
+  assert.ok(familles.includes("Fraunces"), `Fraunces non chargée : ${familles}`);
+  assert.ok(familles.includes("Nunito"), `Nunito non chargée : ${familles}`);
+  assert.deepEqual(externes, [], "aucune requête vers un site externe");
+});
+
 test("inscription, mot de passe haché (jamais en clair) et chargement des exemples", async () => {
   await inscrire(page, url, { nom: "Hadil Hamdi", email: "h@test.tn" });
   const users = await page.evaluate(() => localStorage.getItem("carnet:users"));
@@ -126,6 +142,11 @@ test("citations : classement par auteur, favorite, filtre par thème", async () 
 test("étagère 3D : le canvas WebGL s'affiche", async () => {
   await page.goto(`${url}/etagere`);
   await page.waitForSelector(".etagere-wrap canvas", { timeout: 15000 });
+  // Le canvas apparaît avant la mise en page : on attend sa vraie taille (et non les 300x150 par défaut)
+  await page.waitForFunction(() => {
+    const c = document.querySelector(".etagere-wrap canvas");
+    return c && c.clientWidth > 200 && c.clientHeight > 200;
+  }, null, { timeout: 5000 }).catch(() => {});
   const { w, h } = await page.locator(".etagere-wrap canvas").evaluate((c) => ({ w: c.clientWidth, h: c.clientHeight }));
   assert.ok(w > 200 && h > 200, `canvas ${w}x${h}`);
 });
