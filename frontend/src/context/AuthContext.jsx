@@ -1,0 +1,114 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useLocalStorage } from "../hooks/useLocalStorage";
+import { genererSel, hacherMotDePasse, verifierMotDePasse } from "../utils/security";
+import { uid } from "../utils/helpers";
+import { api, getToken, modeApi, setToken, setUnauthorizedHandler } from "../services/api";
+
+// Les deux fournisseurs exposent la même forme : { user, loading, register, login, logout }
+const AuthContext = createContext(null);
+
+// ---------- Mode local : comptes dans localStorage (mot de passe haché + sel) ----------
+function LocalAuthProvider({ children }) {
+  const [users, setUsers] = useLocalStorage("carnet:users", []);
+  const [sessionId, setSessionId] = useLocalStorage("carnet:session", null);
+
+  const user = useMemo(() => {
+    const u = users.find((x) => x.id === sessionId);
+    return u ? { id: u.id, nom: u.nom, email: u.email } : null;
+  }, [users, sessionId]);
+
+  const register = useCallback(
+    async ({ nom, email, motDePasse }) => {
+      const emailNorm = email.trim().toLowerCase();
+      if (users.some((u) => u.email === emailNorm)) {
+        throw new Error("Un compte existe déjà avec cet e-mail.");
+      }
+      const sel = genererSel();
+      const hash = await hacherMotDePasse(motDePasse, sel);
+      const nouveau = { id: uid(), nom: nom.trim(), email: emailNorm, sel, hash };
+      setUsers((prev) => [...prev, nouveau]);
+      setSessionId(nouveau.id);
+    },
+    [users, setUsers, setSessionId],
+  );
+
+  const login = useCallback(
+    async ({ email, motDePasse }) => {
+      const u = users.find((x) => x.email === email.trim().toLowerCase());
+      // Message identique dans les deux cas (ne pas révéler si l'e-mail existe)
+      if (!u || !(await verifierMotDePasse(motDePasse, u.sel, u.hash))) {
+        throw new Error("E-mail ou mot de passe incorrect.");
+      }
+      setSessionId(u.id);
+    },
+    [users, setSessionId],
+  );
+
+  const logout = useCallback(() => setSessionId(null), [setSessionId]);
+
+  const value = useMemo(
+    () => ({ user, loading: false, register, login, logout }),
+    [user, register, login, logout],
+  );
+  return <AuthContext value={value}>{children}</AuthContext>;
+}
+
+// ---------- Mode API : le serveur hache (bcrypt) et renvoie un JWT ----------
+function ApiAuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  // Un token existe : on vérifie auprès du serveur avant de décider (évite un flash vers /connexion)
+  const [loading, setLoading] = useState(() => Boolean(getToken()));
+
+  const deconnecter = useCallback(() => {
+    setToken(null);
+    setUser(null);
+  }, []);
+
+  useEffect(() => {
+    setUnauthorizedHandler(deconnecter); // token expiré => retour à la connexion
+    return () => setUnauthorizedHandler(null);
+  }, [deconnecter]);
+
+  useEffect(() => {
+    if (!getToken()) return undefined;
+    let annule = false;
+    api.auth
+      .me()
+      .then(({ user: u }) => !annule && setUser(u))
+      .catch(() => {}) // 401 : géré par le handler ; réseau : on reste déconnecté
+      .finally(() => !annule && setLoading(false));
+    return () => {
+      annule = true;
+    };
+  }, []);
+
+  const ouvrirSession = ({ token, user: u }) => {
+    setToken(token);
+    setUser(u);
+  };
+
+  const register = useCallback(
+    async ({ nom, email, motDePasse }) =>
+      ouvrirSession(await api.auth.register({ nom: nom.trim(), email: email.trim(), motDePasse })),
+    [],
+  );
+  const login = useCallback(
+    async ({ email, motDePasse }) =>
+      ouvrirSession(await api.auth.login({ email: email.trim(), motDePasse })),
+    [],
+  );
+
+  const value = useMemo(
+    () => ({ user, loading, register, login, logout: deconnecter }),
+    [user, loading, register, login, deconnecter],
+  );
+  return <AuthContext value={value}>{children}</AuthContext>;
+}
+
+export const AuthProvider = modeApi ? ApiAuthProvider : LocalAuthProvider;
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth doit être utilisé dans <AuthProvider>");
+  return ctx;
+}
