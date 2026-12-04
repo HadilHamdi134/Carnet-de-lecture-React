@@ -84,8 +84,8 @@ Limite de tentatives : 10 appels par 15 minutes et par adresse IP sur `/auth/log
 ```bash
 npm run install:all   # une fois, à la racine : installe frontend, backend et e2e
 npm test              # API puis navigateur
-npm run test:api      # backend uniquement (node:test, ~20 s)
-npm run test:e2e      # navigateur uniquement (Playwright, ~1 min)
+npm run test:api      # backend uniquement (node:test, environ 30 s)
+npm run test:e2e      # navigateur uniquement (Playwright, environ 1 min 30)
 ```
 
 - **API** (`backend/test/`) : authentification, 409, mot de passe haché, limite de tentatives, secret JWT, livres, citations, isolation entre comptes, clubs à deux comptes, seed. Chaque fichier utilise une base MongoDB temporaire (`carnet-test-xxxx`) créée puis supprimée : vos données ne sont pas touchées. `TEST_MONGO_URI` permet d'utiliser un autre serveur.

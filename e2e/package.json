@@ -1,0 +1,12 @@
+{
+  "name": "carnet-de-lecture-e2e",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 --test-timeout=120000 tests/"
+  },
+  "dependencies": {
+    "playwright-core": "^1.65.2"
+  }
+}
