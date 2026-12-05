@@ -1,0 +1,159 @@
+<section class="chap" id="k4">
+<h1 id="h-k4">3. Besoins non fonctionnels et choix techniques</h1>
+<h2 id="k4-nf">3.1 Besoins non fonctionnels</h2>
+<table class="t">
+  <tr><th>ID</th><th>Domaine</th><th>Exigence</th><th>Mise en œuvre</th></tr>
+  <tr><td>ENF-1</td><td>Sécurité</td><td>Mots de passe hachés ; sessions signées et limitées dans le temps ; accès aux données strictement limité à leur propriétaire ; droits d'administration contrôlés côté serveur</td><td>bcrypt, JWT de 7 jours, filtre <code>owner</code>, <code>exigerRole("admin")</code></td></tr>
+  <tr><td>ENF-2</td><td>Sécurité</td><td>Résister aux attaques courantes : force brute, injection NoSQL, assignation de masse, secrets faibles</td><td>Limite de tentatives, typage des entrées, listes blanches de champs, refus de démarrer avec un secret faible, en-têtes <code>helmet</code>, CORS restreint</td></tr>
+  <tr><td>ENF-3</td><td>Fiabilité</td><td>Les données restent cohérentes : statut, pages et date de fin ; suppression en cascade ; un compte supprimé perd immédiatement l'accès</td><td><code>normaliser</code>, <code>supprimerCompte</code>, middleware <code>auth</code></td></tr>
+  <tr><td>ENF-4</td><td>Performance</td><td>Pages réactives, bibliothèque 3D chargée seulement à la demande, listes longues paginées</td><td><code>React.lazy</code>, <code>useMemo</code>, <code>React.memo</code>, pagination du journal, index MongoDB</td></tr>
+  <tr><td>ENF-5</td><td>Ergonomie</td><td>Interface adaptée aux écrans de téléphone et d'ordinateur, sans défilement horizontal ; barre d'onglets sur mobile</td><td>CSS adaptatif, testé à 390 px de large</td></tr>
+  <tr><td>ENF-6</td><td>Accessibilité</td><td>Rôles et libellés ARIA sur les barres de progression, étoiles, messages d'état ; champs étiquetés</td><td><code>role="progressbar"</code>, <code>aria-label</code>, <code>role="status"</code></td></tr>
+  <tr><td>ENF-7</td><td>Portabilité</td><td>Fonctionne hors connexion Internet (polices embarquées) ; Node.js 22 ; mode local sans serveur</td><td><code>@fontsource</code>, double mode local / API</td></tr>
+  <tr><td>ENF-8</td><td>Maintenabilité</td><td>Code organisé en couches (modèles, contrôleurs, routes, middlewares, services) ; logique réutilisable en hooks ; fonctions de calcul pures</td><td>Architecture MVC, hooks personnalisés, <code>utils/</code></td></tr>
+  <tr><td>ENF-9</td><td>Testabilité</td><td>Chaque fonctionnalité vérifiée automatiquement, sans toucher aux données réelles</td><td>74 tests d'API, 38 tests navigateur, collection Postman ; base MongoDB temporaire</td></tr>
+  <tr><td>ENF-10</td><td>Langue</td><td>Interface et messages d'erreur en français</td><td>Textes de l'interface et de l'API</td></tr>
+  <tr><td>ENF-11</td><td>Compatibilité</td><td>Navigateurs récents (Edge, Chrome, Firefox, Safari) ; l'étagère 3D nécessite WebGL</td><td>Testé avec Edge</td></tr>
+</table>
+
+<h2 id="k4-ct">3.2 Contraintes et choix techniques</h2>
+<table class="t">
+  <tr><th>Choix</th><th>Justification</th></tr>
+  <tr><td>React (Vite) + React Router</td><td>Technologie du cours ; Vite pour un démarrage et un rechargement rapides</td></tr>
+  <tr><td>CSS pur, variables de design</td><td>Pas de dépendance supplémentaire ; thème cohérent partagé par tous les écrans</td></tr>
+  <tr><td>Three.js via React Three Fiber</td><td>Scène 3D décrite avec des composants React, comme le reste de l'application</td></tr>
+  <tr><td>Context + useReducer (et non une bibliothèque d'état)</td><td>Notions du cours ; suffisant pour la taille du projet ; le reducer reste pur et testable</td></tr>
+  <tr><td>Node.js + Express 5</td><td>Même langage (JavaScript) côté interface et côté serveur ; évolution « MERN » annoncée dans la présentation</td></tr>
+  <tr><td>MongoDB + Mongoose</td><td>Documents JSON proches des objets de l'interface ; schémas pour valider les données ; sous-documents pour les réunions de club</td></tr>
+  <tr><td>JWT + bcrypt</td><td>Sessions sans état côté serveur ; hachage de mot de passe éprouvé</td></tr>
+  <tr><td>Un seul schéma <code>User</code> avec un champ <code>role</code></td><td>Deux types d'utilisateurs sans dupliquer l'identité ni l'authentification</td></tr>
+  <tr><td>Double mode (local / API)</td><td>Conserve la version d'origine (localStorage) tout en offrant la version complète ; choix par une variable d'environnement</td></tr>
+  <tr><td>node:test, Playwright, Postman</td><td>Tests intégrés à Node (aucune dépendance), pilotage d'un vrai navigateur, collection partageable pour les essais manuels</td></tr>
+</table>
+</section><!--fin-chap-->
+
+<section class="chap" id="k6">
+<h1 id="h-k6">4. Conception : données, écrans et API</h1>
+<h2 id="k6-md">4.1 Modèle de données</h2>
+<p>Six collections MongoDB, décrites par six schémas Mongoose (détail dans la documentation technique, chapitre 2).</p>
+<table class="t">
+  <tr><th>Collection</th><th>Champs principaux</th><th>Règles</th></tr>
+  <tr><td>users</td><td>nom, email, password (haché), role, createdAt</td><td>e-mail unique et valide ; role ∈ {user, admin}, « user » par défaut ; mot de passe jamais renvoyé</td></tr>
+  <tr><td>livres</td><td>owner, titre, auteur, genre, totalPages, pagesLues, statut, note, citationFavorite, dateFin</td><td>titre, auteur, pages obligatoires ; statut ∈ {a-lire, en-cours, termine} ; note 0–5</td></tr>
+  <tr><td>citations</td><td>owner, livre, texte, auteur, theme, partagee, favorite</td><td>texte obligatoire, 600 caractères au plus ; livre facultatif</td></tr>
+  <tr><td>clubs</td><td>nom, description, livreDuMois, createur, membres[ ], reunions[ ]</td><td>nom de 2 à 80 caractères ; réunion = sous-document avec date valide, lieu, sujet</td></tr>
+  <tr><td>objectifs</td><td>owner, objectif, rappelActif, rappelHeure</td><td>un document par lecteur ; objectif 0–365 ; heure au format HH:MM</td></tr>
+  <tr><td>historiques</td><td>user, action, entite, entiteId, libelle, detail, createdAt</td><td>action et entité parmi des listes fermées</td></tr>
+</table>
+
+<h2 id="k6-ec">4.2 Interfaces (écrans)</h2>
+<table class="t">
+  <tr><th>Écran</th><th>Adresse</th><th>Accès</th><th>Contenu</th></tr>
+  <tr><td>Présentation</td><td>/bienvenue</td><td>Public</td><td>Page d'accueil des visiteurs, bouton « Commencer mon carnet »</td></tr>
+  <tr><td>Inscription, connexion</td><td>/inscription, /connexion</td><td>Public</td><td>Formulaires validés</td></tr>
+  <tr><td>Accueil du lecteur</td><td>/</td><td>Lecteur, admin</td><td>Objectif, livre en cours, citation du jour, badges, statistiques</td></tr>
+  <tr><td>Mes livres, fiche d'un livre</td><td>/livres, /livres/:id</td><td>Lecteur, admin</td><td>Liste filtrable ; progression, statut, note, citation préférée</td></tr>
+  <tr><td>Citations</td><td>/citations</td><td>Lecteur, admin</td><td>Mes citations (classées) et communauté</td></tr>
+  <tr><td>Étagère</td><td>/etagere</td><td>Lecteur, admin</td><td>Étagère 3D des livres terminés, légende des genres</td></tr>
+  <tr><td>Défi</td><td>/defi</td><td>Lecteur, admin</td><td>Objectif annuel, badges, rappel quotidien</td></tr>
+  <tr><td>Club</td><td>/clubs</td><td>Lecteur, admin</td><td>Clubs, réunions, livre du mois</td></tr>
+  <tr><td>Portrait</td><td>/portrait</td><td>Lecteur, admin</td><td>Portrait de lecteur, carte-image</td></tr>
+  <tr><td>Historique</td><td>/historique</td><td>Lecteur, admin (mode API)</td><td>Journal personnel filtrable et paginé</td></tr>
+  <tr><td>Mon compte</td><td>/profil</td><td>Lecteur, admin (mode API)</td><td>Nom, mot de passe, suppression du compte</td></tr>
+  <tr><td>Tableau de bord administrateur</td><td>/admin</td><td>Admin</td><td>Statistiques globales, graphiques sur 7 jours, meilleurs lecteurs</td></tr>
+  <tr><td>Utilisateurs</td><td>/admin/utilisateurs</td><td>Admin</td><td>Création, recherche, modification, rôle, suppression</td></tr>
+  <tr><td>Modération</td><td>/admin/contenus</td><td>Admin</td><td>Citations partagées et clubs</td></tr>
+  <tr><td>Journal global</td><td>/admin/historique</td><td>Admin</td><td>Activité de tous les utilisateurs</td></tr>
+  <tr><td>Page introuvable</td><td>toute autre adresse</td><td>Public</td><td>Message 404</td></tr>
+</table>
+
+<h2 id="k6-api">4.3 Interface de programmation (API)</h2>
+<p>L'API REST, préfixée par <code>/api</code>, échange du JSON. Les routes sont regroupées par ressource ; la liste complète figure en annexe de la documentation technique et dans la collection Postman (78 requêtes).</p>
+<table class="t">
+  <tr><th>Ressource</th><th>Routes</th><th>Accès</th></tr>
+  <tr><td>Authentification</td><td>POST /auth/register, POST /auth/login, GET / PUT / DELETE /auth/me</td><td>Public pour register et login</td></tr>
+  <tr><td>Livres</td><td>GET, POST /livres ; GET, PUT, DELETE /livres/:id</td><td>Lecteur connecté (ses livres)</td></tr>
+  <tr><td>Citations</td><td>GET, POST /citations ; GET, PUT, DELETE /citations/:id ; GET /citations/communaute</td><td>Connecté ; communauté publique</td></tr>
+  <tr><td>Clubs</td><td>GET, POST /clubs ; GET, PUT, DELETE /clubs/:id ; POST …/rejoindre, …/quitter ; PUT …/livre-du-mois ; POST, DELETE …/reunions</td><td>Connecté ; droits selon le rôle dans le club</td></tr>
+  <tr><td>Objectif</td><td>GET, PUT, DELETE /objectif</td><td>Connecté</td></tr>
+  <tr><td>Historique</td><td>GET, DELETE /historique ; DELETE /historique/:id</td><td>Connecté (le sien)</td></tr>
+  <tr><td>Administration</td><td>/admin/stats, /admin/utilisateurs, /admin/historique, /admin/citations, /admin/clubs</td><td>Administrateur uniquement (403 sinon)</td></tr>
+</table>
+<p>Conventions : <strong>200/201</strong> succès, <strong>204</strong> suppression, <strong>400</strong> données invalides, <strong>401</strong> non authentifié, <strong>403</strong> non autorisé, <strong>404</strong> introuvable, <strong>409</strong> conflit (e-mail pris, dernier administrateur), <strong>429</strong> trop de tentatives.</p>
+</section><!--fin-chap-->
+
+<section class="chap" id="k9">
+<h1 id="h-k9">5. Recette et livrables</h1>
+<h2 id="k9-r">5.1 Critères d'acceptation et résultats</h2>
+<p>Le projet est accepté lorsque l'ensemble des vérifications automatiques passent et que les exigences essentielles sont réalisées. Les vérifications s'exécutent avec <code>npm test</code> depuis la racine du projet.</p>
+<table class="t">
+  <tr><th>Niveau de test</th><th>Nombre</th><th>Résultat</th><th>Couvre</th></tr>
+  <tr><td>API (node:test, base MongoDB temporaire)</td><td>74</td><td class="ok">74 réussis</td><td>Authentification, sécurité, limite de tentatives, livres, citations, clubs, objectif, profil, historique, rôles et administration, seed</td></tr>
+  <tr><td>Navigateur (Playwright, Edge)</td><td>38</td><td class="ok">38 réussis</td><td>Parcours complets en mode local et en mode API, clubs à deux comptes, rôles lecteur et administrateur, mobile, polices, 3D, session de 7 jours</td></tr>
+  <tr><td>Postman (Newman)</td><td>78 requêtes, 121 vérifications</td><td class="ok">exécutée</td><td>Toutes les routes, avec jeton enregistré automatiquement</td></tr>
+</table>
+<h3>Critères d'acceptation essentiels</h3>
+<ul>
+  <li>Un visiteur peut créer un compte, se connecter, ajouter un livre, le faire progresser jusqu'à « terminé » et le voir apparaître sur l'étagère 3D.</li>
+  <li>Deux lecteurs différents ne voient jamais les livres et citations l'un de l'autre.</li>
+  <li>Un lecteur crée un club, un second lecteur le rejoint depuis son propre compte.</li>
+  <li>Un lecteur ne peut accéder à aucune fonction d'administration (403) ; un administrateur voit le tableau de bord, gère les comptes et modère les contenus.</li>
+  <li>Toute action importante apparaît dans l'historique.</li>
+  <li>Après 7 jours, la session est refermée automatiquement.</li>
+  <li>Les comptes de démonstration (<code>npm run seed</code>) permettent de voir l'application remplie dès le premier lancement.</li>
+</ul>
+
+<h2 id="k9-l">5.2 Livrables</h2>
+<table class="t">
+  <tr><th>Livrable</th><th>Emplacement</th></tr>
+  <tr><td>Application web (frontend React)</td><td><code>frontend/</code></td></tr>
+  <tr><td>API et base de données (backend Express, schémas Mongoose)</td><td><code>backend/</code></td></tr>
+  <tr><td>Données de démonstration</td><td><code>backend/src/seed.js</code> (<code>npm run seed</code>)</td></tr>
+  <tr><td>Collection Postman et environnement</td><td><code>backend/postman/</code></td></tr>
+  <tr><td>Tests automatisés (API, navigateur)</td><td><code>backend/test/</code>, <code>e2e/</code></td></tr>
+  <tr><td>Guide de démarrage</td><td><code>README.md</code></td></tr>
+  <tr><td>Cahier des charges (ce document)</td><td><code>docs/Cahier-des-charges.pdf</code></td></tr>
+  <tr><td>Documentation technique (code expliqué)</td><td><code>docs/Documentation-technique.pdf</code></td></tr>
+</table>
+</section><!--fin-chap-->
+
+<section class="chap" id="k11">
+<h1 id="h-k11">6. Réalisation, limites et évolutions</h1>
+<h2 id="k11-d">6.1 Déroulement de la réalisation</h2>
+<p>Le projet a été réalisé par étapes, chacune enregistrée dans l'historique Git. Voici les étapes dans l'ordre, avec l'identifiant du commit correspondant.</p>
+<table class="t">
+  <tr><th>Étape</th><th>Contenu</th><th>Commit</th></tr>
+  <tr><td>1. Base du projet</td><td>Frontend React et backend Express/Mongoose ; dépôt Git initialisé</td><td><code>484f50b</code></td></tr>
+  <tr><td>2. Durcissement du backend</td><td>Limite de tentatives, secret JWT contrôlé, réponse 409 sur e-mail déjà pris</td><td><code>bd47f7b</code></td></tr>
+  <tr><td>3. Clubs de lecture partagés</td><td>Modèle, routes (créer, lister, rejoindre, quitter, livre du mois, calendrier), branchement du frontend</td><td><code>1fadff4</code></td></tr>
+  <tr><td>4. Collection Postman</td><td>Toutes les routes, <code>baseUrl</code>, jeton automatique</td><td><code>f23751a</code></td></tr>
+  <tr><td>5. Données de départ et README</td><td><code>npm run seed</code>, guide de démarrage</td><td><code>b6f0e6f</code></td></tr>
+  <tr><td>6. Tests automatisés</td><td>API (auth, livres, citations) et navigateur (mode local, mode API, clubs à deux comptes)</td><td><code>3b120d4</code></td></tr>
+  <tr><td>7. Architecture MVC, rôles, historique</td><td>Contrôleurs, rôles admin / lecteur, historique, objectif synchronisé, CRUD utilisateurs, profil, modération</td><td><code>a6e3758</code></td></tr>
+  <tr><td>8. Interfaces</td><td>Historique, compte, tableau de bord administrateur (utilisateurs, modération, journal)</td><td><code>692c2eb</code></td></tr>
+  <tr><td>9. Design</td><td>Page de présentation d'après la maquette, étagère 3D sur deux rangées, légende des genres, onglets mobiles</td><td><code>7372f24</code></td></tr>
+  <tr><td>10. Finitions</td><td>Migration des rôles, jeu de données enrichi, polices embarquées, retrait des « mots favoris », session de 7 jours</td><td><code>823e50f</code> → <code>d05e418</code></td></tr>
+</table>
+
+
+<h2 id="k12-limites">6.2 Limites connues</h2>
+<ul>
+  <li><strong>Rappel quotidien</strong> : il se déclenche tant que l'application est ouverte dans un onglet ; il n'envoie ni e-mail ni notification « push » lorsque l'application est fermée.</li>
+  <li><strong>Jeton de session</strong> conservé dans le <code>localStorage</code> du navigateur ; un cookie <code>HttpOnly</code> serait plus robuste face à l'injection de scripts.</li>
+  <li><strong>Pas d'e-mail</strong> : ni confirmation d'adresse, ni « mot de passe oublié ».</li>
+  <li><strong>Mode local</strong> : les clubs y sont des exemples locaux (le partage entre comptes n'existe qu'en mode API) ; l'historique, le compte et l'administration y sont absents.</li>
+  <li><strong>Étagère 3D</strong> : la bibliothèque Three.js pèse environ 950 ko ; elle n'est chargée qu'à l'ouverture de la page Étagère. WebGL est nécessaire.</li>
+  <li><strong>Qualité de code</strong> : pas d'outil d'analyse statique (ESLint) configuré.</li>
+  <li><strong>Écart avec la présentation initiale</strong> : les « mots favoris » du portrait ont été retirés à la demande de l'étudiante.</li>
+</ul>
+<h2 id="k12-evolutions">6.3 Évolutions possibles</h2>
+<ul>
+  <li>Recherche de livres dans un catalogue externe (couverture, résumé, nombre de pages remplis automatiquement).</li>
+  <li>Rappels hors application (notifications push, e-mail) et mot de passe oublié.</li>
+  <li>Discussion à l'intérieur d'un club ; invitation d'un lecteur par e-mail.</li>
+  <li>Cookie <code>HttpOnly</code> et jetons de rafraîchissement.</li>
+  <li>Export de la bibliothèque (CSV, PDF) ; objectifs de pages par jour.</li>
+  <li>Découpage du code (<em>code splitting</em>) par page et analyse ESLint dans les tests automatiques.</li>
+  <li>Déploiement : hébergement du backend, base MongoDB Atlas, variables d'environnement de production, <code>trust proxy</code> derrière un proxy inverse.</li>
+</ul>
+</section><!--fin-chap-->

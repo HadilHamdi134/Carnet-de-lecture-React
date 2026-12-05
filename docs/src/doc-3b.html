@@ -1,0 +1,95 @@
+
+<h2 id="f-clubs">4.7 Clubs de lecture</h2>
+<p><strong>Côté utilisateur.</strong> Le lecteur voit les clubs de toute la plateforme, en <strong>crée</strong> un (il en devient le premier membre), <strong>rejoint</strong> ou <strong>quitte</strong> un club, définit le <strong>livre du mois</strong> et planifie des <strong>réunions</strong> (date, lieu, sujet) dans un calendrier.</p>
+<h3>Backend : qui a le droit de faire quoi</h3>
+<table class="t">
+  <tr><th>Action</th><th>Qui</th><th>Réponse sinon</th></tr>
+  <tr><td>Lister, rejoindre, quitter</td><td>tout lecteur connecté</td><td>—</td></tr>
+  <tr><td>Définir le livre du mois, ajouter une réunion</td><td>les membres du club</td><td>403</td></tr>
+  <tr><td>Supprimer une réunion</td><td>son auteur ou le créateur du club</td><td>403</td></tr>
+  <tr><td>Modifier ou supprimer le club</td><td>le créateur uniquement</td><td>403</td></tr>
+</table>
+<p>Un lecteur ne reçoit jamais la liste des membres, seulement leur <strong>nombre</strong> et sa propre appartenance (<code>joined</code>) : c'est la « vue » du club.</p>
+<extrait src="backend/src/controllers/clubController.js" from="// Ce que voit un lecteur" to="});" titre="vue d'un club pour un lecteur"/>
+<p>Rejoindre et quitter utilisent les opérateurs atomiques <code>$addToSet</code> et <code>$pull</code> : l'opération est <strong>idempotente</strong> (rejoindre deux fois ne crée pas de doublon) et sûre si deux lecteurs rejoignent en même temps.</p>
+<extrait src="backend/src/controllers/clubController.js" from="// Rejoindre / quitter" n="7" titre="rejoindre un club"/>
+<extrait src="backend/src/controllers/clubController.js" from="// Calendrier : tout membre" n="11" titre="ajout d'une réunion (réservé aux membres)"/>
+<h3>Frontend</h3>
+<p>Le serveur renvoie le club à jour après chaque action ; l'interface remplace simplement l'ancien club par le nouveau (<code>UPDATE_CLUB</code>). Le même bouton « Rejoindre / Quitter » choisit l'appel selon l'appartenance actuelle.</p>
+<extrait src="frontend/src/context/libraryActions.js" from="// Le serveur renvoie le club" n="3" titre="remplacement du club par la réponse du serveur"/>
+<extrait src="frontend/src/context/libraryActions.js" from="toggleClub: (id) => {" n="5" titre="rejoindre ou quitter"/>
+<p><strong>Vérifié par :</strong> <code>clubs.test.js</code> (12 tests : droits, idempotence, calendrier, suppression) et le test navigateur <code>clubs.test.mjs</code> avec <strong>deux comptes</strong> : l'un crée un club, l'autre le rejoint.</p>
+
+<h2 id="f-etagere">4.8 L'étagère 3D</h2>
+<p><strong>Côté utilisateur.</strong> Chaque livre <em>terminé</em> apparaît sur une étagère en 3D : sa <strong>couleur</strong> dépend du genre, son <strong>épaisseur</strong> du nombre de pages. On fait pivoter l'étagère en glissant, on survole un livre pour voir son titre, on clique pour ouvrir sa fiche ; un emplacement en pointillés « + » invite à ajouter le prochain livre.</p>
+<h3>Le principe</h3>
+<p>La 3D est dessinée avec <strong>React Three Fiber</strong> : on écrit la scène Three.js sous forme de composants React (<code>&lt;mesh&gt;</code>, <code>&lt;boxGeometry&gt;</code>…). Chaque livre est une boîte dont les dimensions sont calculées par la fonction <code>disposer</code> : l'épaisseur croît avec le nombre de pages, la hauteur varie un peu selon l'identifiant, et un retour à la ligne démarre une nouvelle étagère quand la rangée est pleine.</p>
+<extrait src="frontend/src/components/Etagere3D.jsx" from="// Place chaque livre" to="return { items, slot" titre="placement des livres sur les rangées"/>
+<p>La couleur vient d'une table genre → couleur, partagée avec la légende de la page et les pastilles des cartes de livres.</p>
+<extrait src="frontend/src/utils/constants.js" from="export const GENRES" to="};" titre="couleur par genre"/>
+<extrait src="frontend/src/components/Etagere3D.jsx" from="<mesh position={[0, hauteur / 2, 0]}>" n="4" titre="un livre = une boîte colorée"/>
+<p>La caméra s'ajuste à la taille de l'écran pour que l'étagère reste entièrement visible, et <code>OrbitControls</code> limite les angles de rotation pour garder un point de vue agréable.</p>
+<extrait src="frontend/src/components/Etagere3D.jsx" from="// Ajuste la distance" n="12" titre="cadrage automatique de la caméra"/>
+<extrait src="frontend/src/components/Etagere3D.jsx" from="<OrbitControls" n="9" titre="rotation limitée"/>
+<h3>Chargement différé</h3>
+<p>La bibliothèque Three.js est lourde. Elle n'est téléchargée que lorsque l'on ouvre la page Étagère, grâce à <code>React.lazy</code> et <code>Suspense</code>.</p>
+<extrait src="frontend/src/pages/Etagere.jsx" from="// Chargement différé" n="2" titre="import différé de la 3D"/>
+<p><strong>Vérifié par :</strong> le test navigateur « étagère 3D : le canvas WebGL s'affiche » (le canvas est mesuré, il doit dépasser 200 × 200 pixels).</p>
+
+<h2 id="f-portrait">4.9 Portrait de lecteur et carte de citation</h2>
+<p><strong>Côté utilisateur.</strong> À partir des livres et citations, l'application dresse un portrait : un <strong>titre de lecteur</strong> (selon le thème dominant, par exemple « Le Sage »), les <strong>thèmes récurrents</strong> et les <strong>auteurs favoris</strong>. Elle fabrique aussi une <strong>carte-image</strong> de la citation préférée, à télécharger ou partager.</p>
+<div class="note"><p>Le document de présentation initial prévoyait aussi des « mots favoris ». Cette section a été <strong>retirée à la demande de l'étudiante</strong> : le code correspondant (calcul, affichage, style, test) a été supprimé.</p></div>
+<extrait src="frontend/src/utils/portrait.js" from="export function calculerPortrait" n="11" titre="thèmes récurrents (les 5 plus fréquents)"/>
+<extrait src="frontend/src/utils/portrait.js" from="// Auteurs favoris" n="14" titre="score des auteurs : livres terminés + bonus de note + citations"/>
+<p>La carte est dessinée sur un élément <code>&lt;canvas&gt;</code> (API Canvas 2D) : dégradé, cadre, guillemet décoratif, texte coupé en lignes selon la largeur disponible, auteur et titre du livre. L'image PNG obtenue est téléchargée, ou partagée avec la feuille de partage native du téléphone, à défaut copiée dans le presse-papiers.</p>
+<extrait src="frontend/src/utils/quoteCard.js" from="export function creerCarteCitation" to="ctx.fillRect(0, 0, L, H);" titre="création de la carte (début)"/>
+<extrait src="frontend/src/utils/quoteCard.js" from="export async function telechargerCarte" n="9" titre="téléchargement du PNG"/>
+<extrait src="frontend/src/utils/quoteCard.js" from="// Partage via la feuille" n="11" titre="partage natif, sinon copie du texte"/>
+<p><strong>Vérifié par :</strong> le test navigateur « portrait : classements et téléchargement de la carte-image » (le fichier <code>citation.png</code> est réellement téléchargé).</p>
+
+<h2 id="f-historique">4.10 Historique d'activité</h2>
+<p><strong>Côté utilisateur.</strong> La page « Historique » liste, du plus récent au plus ancien, ce que le lecteur a fait (inscription, connexion, création, modification, suppression d'un livre, d'une citation, d'un club…). Elle se filtre par type d'élément et par action, se pagine, et permet de supprimer une ligne ou de tout vider.</p>
+<h3>Comment le journal est alimenté</h3>
+<p>Les contrôleurs appellent <code>journaliser(...)</code> (voir § 3.6) après chaque action. Voici l'exemple de la suppression d'un livre, que l'on a déjà vue : la dernière ligne alimente le journal.</p>
+<extrait src="backend/src/controllers/livreController.js" from="export async function supprimer" n="7" titre="une action écrit dans le journal"/>
+<h3>Lecture : filtres et pagination</h3>
+<p>Les filtres sont limités aux valeurs connues (<code>ACTIONS</code>, <code>ENTITES</code>) et la taille de page est bornée entre 1 et 100 : une requête malveillante ne peut ni injecter de filtre ni demander des milliers de lignes. Les deux fonctions sont réutilisées par la vue administrateur.</p>
+<extrait src="backend/src/controllers/historiqueController.js" from="// Filtres et pagination" to="// Mon historique" titre="construction de la requête et pagination"/>
+<extrait src="frontend/src/pages/Historique.jsx" from="const charger = useCallback" n="9" titre="chargement des pages du journal"/>
+<p><strong>Vérifié par :</strong> <code>historique.test.js</code> (8 tests : écriture à chaque action, filtres, pagination, isolation, suppression).</p>
+
+<h2 id="f-admin">4.11 Administration : le second type d'utilisateur</h2>
+<p>L'administrateur dispose d'un <strong>espace dédié</strong> (<code>/admin</code>) avec son propre tableau de bord et ses propres pages : tableau de bord, gestion des utilisateurs, modération des contenus, journal global. Il garde aussi accès à son propre carnet de lecteur.</p>
+<h3>Comment on devient administrateur</h3>
+<ul>
+  <li>L'inscription crée <strong>toujours</strong> un lecteur (voir § 4.1).</li>
+  <li>Le jeu de données de démonstration crée un compte administrateur (<code>admin@carnet.fr</code>).</li>
+  <li>Un compte existant se promeut par la commande <code>npm run promouvoir -- email@exemple.fr</code>, ou depuis la page « Utilisateurs » par un autre administrateur.</li>
+</ul>
+<extrait src="backend/src/promouvoir.js" from="await mongoose.connect" n="4" titre="npm run promouvoir"/>
+
+<h3>Protection côté serveur ET côté interface</h3>
+<p>La <strong>vraie</strong> protection est sur le serveur : toutes les routes <code>/api/admin</code> exigent un administrateur (voir § 3.4) et répondent 403 à un lecteur. Côté interface, <code>AdminRoute</code> renvoie en plus les lecteurs vers leur carnet, et le menu de navigation affiche les liens d'administration seulement aux administrateurs.</p>
+<extrait src="frontend/src/components/AdminRoute.jsx" from="export default function AdminRoute" n="4" titre="garde de route côté interface"/>
+<extrait src="frontend/src/components/Layout.jsx" from="// Espace administrateur" n="8" titre="menu dédié à l'administration"/>
+
+<h3>Tableau de bord administrateur : statistiques globales</h3>
+<p>Les chiffres de la plateforme (utilisateurs, livres par statut et par genre, pages lues, citations, clubs, inscriptions et activité des 7 derniers jours, meilleurs lecteurs) sont calculés par la base elle-même avec des <strong>agrégations MongoDB</strong> (<code>$group</code>, <code>$lookup</code>…), toutes lancées en parallèle avec <code>Promise.all</code>.</p>
+<extrait src="backend/src/controllers/adminController.js" from="const parJour" n="6" titre="comptage par jour sur 7 jours"/>
+<extrait src="backend/src/controllers/adminController.js" from="parJour(User)," n="11" titre="classement des meilleurs lecteurs ($group, $sort, $lookup)"/>
+
+<h3>Gestion des utilisateurs (CRUD complet)</h3>
+<p>L'administrateur crée, consulte, recherche, modifie (nom, e-mail, rôle, réinitialisation du mot de passe) et supprime des comptes. Des garde-fous protègent la plateforme : on ne peut <strong>pas modifier son propre rôle</strong> ni <strong>supprimer son propre compte</strong> ici, et il <strong>doit toujours rester au moins un administrateur</strong>.</p>
+<extrait src="backend/src/controllers/adminController.js" from="if (role !== undefined && role !== u.role)" n="10" titre="changement de rôle protégé"/>
+<extrait src="backend/src/controllers/adminController.js" from="export async function supprimerUtilisateur" n="10" titre="suppression d'un compte par un administrateur"/>
+<p>Côté interface, la recherche est <strong>différée</strong> : on attend 250 ms après la dernière frappe avant d'interroger le serveur, et le minuteur est annulé au changement (<code>clearTimeout</code>).</p>
+<extrait src="frontend/src/pages/admin/AdminUtilisateurs.jsx" from="const charger = useCallback(" n="9" titre="recherche avec délai"/>
+
+<h3>Modération et journal global</h3>
+<p>La page « Modération » liste les citations partagées <em>avec le nom de leur auteur</em> et tous les clubs, et permet de supprimer un contenu inapproprié ; chaque suppression est consignée « modération » dans le journal. Le journal global est filtrable par utilisateur, action et type d'élément.</p>
+<extrait src="backend/src/controllers/adminController.js" from="export async function supprimerCitation" n="6" titre="modération d'une citation"/>
+<p><strong>Vérifié par :</strong> <code>roles-admin.test.js</code> (11 tests : 403 pour un lecteur, rôle jamais attribué à l'inscription, statistiques, CRUD, garde-fous, modération, journal, migration) et <code>roles.test.mjs</code> dans le navigateur (11 tests, dont un compte supprimé par un administrateur dont la session est aussitôt coupée).</p>
+
+<h2 id="f-nav">4.12 Page de présentation, navigation et mise en page adaptative</h2>
+<p>Un visiteur non connecté est dirigé vers une page de présentation (<code>/bienvenue</code>) avec le bouton « Commencer mon carnet ». Une fois connecté, la navigation s'adapte : barre supérieure sur ordinateur, barre d'onglets en bas de l'écran sur mobile. Les pages sont testées à 390 px de large : aucun défilement horizontal. La garde de route qui redirige les visiteurs est expliquée au § 5.2.</p>
+</section><!--fin-chap-->

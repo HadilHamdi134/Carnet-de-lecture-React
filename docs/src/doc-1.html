@@ -1,0 +1,191 @@
+<section class="cover">
+  <div class="tag">Documentation technique</div>
+  <h1>Carnet de lecture</h1>
+  <p class="sub">Application web de suivi de lectures, de citations et de défis, avec étagère 3D, clubs de lecture et espace d'administration.<br>Comment chaque fonctionnalité est réalisée, code à l'appui.</p>
+  <div class="books" aria-hidden="true">
+    <i style="height:38mm;background:#9b8bc9"></i><i style="height:30mm;background:#8fb3d9"></i><i style="height:42mm;background:#e8a58a"></i>
+    <i style="height:34mm;background:#8fb89a"></i><i style="height:40mm;background:#e8d27a"></i><i style="height:32mm;background:#c79ad6"></i><i style="height:36mm;background:#7fb5a8"></i>
+  </div>
+  <table>
+    <tr><td>Étudiante</td><td>Hadil Hamdi</td></tr>
+    <tr><td>Enseignante</td><td>Omaima Halouani</td></tr>
+    <tr><td>Technologies</td><td>React 19 · Vite · React Router · Three.js — Node.js · Express 5 · MongoDB · Mongoose</td></tr>
+    <tr><td>Dépôt</td><td>github.com/HadilHamdi134/Carnet-de-lecture-React</td></tr>
+    <tr><td>Contenu</td><td>Architecture, base de données, backend, fonctionnalités, frontend, sécurité, tests, utilisation</td></tr>
+  </table>
+</section>
+
+<section class="chap" id="c1">
+<h1 id="h-c1">1. Vue d'ensemble du projet</h1>
+
+<h2 id="c1-role">1.1 À quoi sert l'application</h2>
+<p>« Carnet de lecture » regroupe au même endroit ce que les lecteurs dispersent d'habitude (papier, notes de téléphone, mémoire) : les livres lus ou à lire avec leur progression, les citations marquantes, un défi de lecture annuel, des clubs de lecture et une <strong>étagère virtuelle en 3D</strong> où chaque livre terminé vient se ranger, colorié selon son genre.</p>
+<p>L'application distingue <strong>deux types d'utilisateurs</strong> : le <strong>lecteur</strong>, qui gère son carnet, et l'<strong>administrateur</strong>, qui supervise la plateforme (comptes, modération, journal d'activité). Chacun dispose de son propre tableau de bord.</p>
+
+<h2 id="c1-pile">1.2 Pile technique</h2>
+<table class="t">
+  <tr><th>Couche</th><th>Technologies</th><th>Rôle</th></tr>
+  <tr><td>Interface</td><td>React 19, Vite 8, React Router 8</td><td>Composants, état global, navigation, rendu des écrans</td></tr>
+  <tr><td>3D</td><td>three, @react-three/fiber, @react-three/drei</td><td>Étagère 3D interactive (WebGL)</td></tr>
+  <tr><td>Style</td><td>CSS, polices Fraunces et Nunito (@fontsource)</td><td>Design, mise en page adaptative (mobile et bureau)</td></tr>
+  <tr><td>API</td><td>Node.js, Express 5</td><td>Routes REST, contrôleurs, middlewares</td></tr>
+  <tr><td>Base de données</td><td>MongoDB, Mongoose 9</td><td>6 collections, validation des données, index</td></tr>
+  <tr><td>Sécurité</td><td>bcrypt, jsonwebtoken, helmet, cors, express-rate-limit</td><td>Mots de passe hachés, sessions JWT, en-têtes HTTP, limite de tentatives</td></tr>
+  <tr><td>Tests</td><td>node:test, playwright-core (Edge), Postman / Newman</td><td>74 tests d'API, 38 tests navigateur, collection Postman de 78 requêtes</td></tr>
+</table>
+
+<h2 id="c1-archi">1.3 Architecture générale</h2>
+<p>Le projet est organisé en trois dossiers de code : <code>frontend/</code> (application React), <code>backend/</code> (API Express + MongoDB) et <code>e2e/</code> (tests dans le navigateur). L'interface dialogue avec l'API en JSON (HTTP) ; l'API lit et écrit dans MongoDB.</p>
+<figure class="schema">
+<svg viewBox="0 0 640 262" width="620" font-family="Nunito, sans-serif" font-size="11">
+  <defs><marker id="f" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5b4a8c"/></marker></defs>
+  <rect x="6" y="8" width="208" height="206" rx="10" fill="#eeeaf8" stroke="#5b4a8c"/>
+  <text x="110" y="28" text-anchor="middle" font-weight="800" fill="#5b4a8c" font-size="12">Navigateur · React (Vite)</text>
+  <rect x="22" y="40" width="176" height="30" rx="6" fill="#fff" stroke="#c9c1e4"/><text x="110" y="59" text-anchor="middle">Pages et composants</text>
+  <rect x="22" y="78" width="176" height="30" rx="6" fill="#fff" stroke="#c9c1e4"/><text x="110" y="97" text-anchor="middle">État global (Context + reducer)</text>
+  <rect x="22" y="116" width="176" height="30" rx="6" fill="#fff" stroke="#c9c1e4"/><text x="110" y="135" text-anchor="middle">services/api.js (fetch + JWT)</text>
+  <rect x="22" y="160" width="176" height="42" rx="6" fill="#f8e3db" stroke="#d9a897" stroke-dasharray="4 3"/><text x="110" y="178" text-anchor="middle">Mode local (sans API)</text><text x="110" y="193" text-anchor="middle" font-size="10">tout dans localStorage</text>
+
+  <rect x="248" y="8" width="214" height="206" rx="10" fill="#dfeee3" stroke="#6b9b78"/>
+  <text x="355" y="28" text-anchor="middle" font-weight="800" fill="#2f5a3e" font-size="12">API · Express (port 5000)</text>
+  <rect x="264" y="40" width="182" height="30" rx="6" fill="#fff" stroke="#b6d3bf"/><text x="355" y="59" text-anchor="middle">routes/  (URL → contrôleur)</text>
+  <rect x="264" y="78" width="182" height="30" rx="6" fill="#fff" stroke="#b6d3bf"/><text x="355" y="97" text-anchor="middle">middleware/ (auth, rôles, erreurs)</text>
+  <rect x="264" y="116" width="182" height="30" rx="6" fill="#fff" stroke="#b6d3bf"/><text x="355" y="135" text-anchor="middle">controllers/ (logique métier)</text>
+  <rect x="264" y="154" width="182" height="30" rx="6" fill="#fff" stroke="#b6d3bf"/><text x="355" y="173" text-anchor="middle">models/ (schémas Mongoose)</text>
+  <text x="355" y="203" text-anchor="middle" font-size="10" fill="#2f5a3e">+ services/ (historique, comptes)</text>
+
+  <rect x="496" y="62" width="138" height="104" rx="10" fill="#f7f0cf" stroke="#c9a227"/>
+  <text x="565" y="86" text-anchor="middle" font-weight="800" fill="#6c5a16" font-size="12">MongoDB</text>
+  <text x="565" y="106" text-anchor="middle" font-size="10.5">users · livres</text><text x="565" y="121" text-anchor="middle" font-size="10.5">citations · clubs</text><text x="565" y="136" text-anchor="middle" font-size="10.5">objectifs · historiques</text>
+
+  <path d="M214,131 L246,131" stroke="#5b4a8c" stroke-width="2" marker-end="url(#f)"/><text x="230" y="123" text-anchor="middle" font-size="9" fill="#5b4a8c">JSON</text>
+  <path d="M462,114 L494,114" stroke="#5b4a8c" stroke-width="2" marker-end="url(#f)"/><path d="M494,134 L462,134" stroke="#5b4a8c" stroke-width="2" marker-end="url(#f)"/>
+  <text x="320" y="240" text-anchor="middle" fill="#6f6a86" font-size="10.5">Le mode est choisi au démarrage : <tspan font-weight="800">VITE_API_URL</tspan> défini → mode API ; vide → mode local.</text>
+</svg>
+<figcaption>Figure 1 — Les trois couches et les deux modes de fonctionnement.</figcaption>
+</figure>
+
+<h2 id="c1-modes">1.4 Deux modes de fonctionnement</h2>
+<p>L'application a d'abord été conçue en mode local (données dans le navigateur), puis étendue vers un back-end MERN. Les deux modes coexistent : une seule variable d'environnement, <code>VITE_API_URL</code>, décide du mode, et le reste du frontend est écrit une seule fois.</p>
+<extrait src="frontend/src/services/api.js" from="export const API_URL" n="2" titre="le mode est déduit de l'URL de l'API"/>
+<extrait src="frontend/src/context/AuthContext.jsx" from="export const AuthProvider" n="1" titre="le fournisseur d'authentification dépend du mode"/>
+<table class="t">
+  <tr><th></th><th>Mode local (VITE_API_URL vide)</th><th>Mode API (VITE_API_URL défini)</th></tr>
+  <tr><td>Comptes</td><td>Dans localStorage, mot de passe haché PBKDF2 + sel (Web Crypto)</td><td>MongoDB, mot de passe haché bcrypt, session JWT</td></tr>
+  <tr><td>Livres, citations, clubs</td><td>localStorage (une clé par utilisateur)</td><td>MongoDB, via l'API REST</td></tr>
+  <tr><td>Citations de la communauté</td><td>Exemples + mes citations partagées</td><td>Vraies citations partagées par tous les lecteurs</td></tr>
+  <tr><td>Historique, profil, administration</td><td>Non disponibles (nécessitent un serveur)</td><td>Disponibles</td></tr>
+</table>
+
+<h2 id="c1-arbo">1.5 Arborescence du projet</h2>
+<pre class="plain">Carnet de lecture-React/
+├── backend/
+│   ├── src/
+│   │   ├── app.js            construit l'application Express (sans écouter)
+│   │   ├── server.js         vérifie la config, connecte MongoDB, démarre l'écoute
+│   │   ├── config/env.js     contrôle de JWT_SECRET, durée de session
+│   │   ├── models/           User, Livre, Citation, Club, Objectif, Historique
+│   │   ├── controllers/      auth, livre, citation, club, objectif, historique, admin
+│   │   ├── routes/           une route par ressource (fines : URL → contrôleur)
+│   │   ├── middleware/       auth (+ exigerRole), errorHandler, rateLimit
+│   │   ├── services/         historique (journal), comptes (suppression en cascade)
+│   │   ├── seed.js           données de démonstration (npm run seed)
+│   │   └── promouvoir.js     donne le rôle admin à un compte existant
+│   ├── postman/              collection + environnement Postman
+│   └── test/                 74 tests d'API (node:test)
+├── frontend/src/
+│   ├── pages/                Dashboard, Livres, LivreDetail, Citations, Etagere, Defi,
+│   │                         Clubs, Portrait, Historique, Profil, Bienvenue, Login, Register
+│   │   └── admin/            AdminDashboard, AdminUtilisateurs, AdminContenus, AdminHistorique
+│   ├── components/           LivreCard, CitationCard, Badge, Etagere3D, Layout, …
+│   ├── context/              AuthContext, LibraryContext, libraryReducer, libraryActions
+│   ├── hooks/                useLocalStorage, useToggle, useDailyReminder, useReadingData
+│   ├── services/api.js       tous les appels HTTP
+│   └── utils/                stats, badges, portrait, quoteCard, security, helpers, constants
+├── e2e/                      38 tests dans le navigateur (Playwright + Edge)
+├── docs/                     ce document et le cahier des charges
+└── README.md                 démarrage rapide</pre>
+</section><!--fin-chap-->
+
+<section class="chap" id="c2">
+<h1 id="h-c2">2. Base de données : les six schémas</h1>
+<p>MongoDB stocke les données en <em>collections</em> de documents JSON. Mongoose ajoute des <strong>schémas</strong> : ils décrivent la forme de chaque document, imposent des validations (champ obligatoire, longueur, valeurs autorisées) et déclarent les index. Le projet compte <strong>six schémas</strong>, un fichier par schéma dans <code>backend/src/models/</code>.</p>
+
+<figure class="schema">
+<svg viewBox="0 0 640 300" width="620" font-family="Nunito, sans-serif" font-size="10.5">
+  <defs><marker id="g" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5b4a8c"/></marker></defs>
+  <g>
+    <rect x="248" y="104" width="144" height="92" rx="8" fill="#eeeaf8" stroke="#5b4a8c" stroke-width="1.6"/>
+    <text x="320" y="124" text-anchor="middle" font-weight="800" fill="#5b4a8c" font-size="13">User</text>
+    <text x="320" y="142" text-anchor="middle">nom · email (unique)</text><text x="320" y="157" text-anchor="middle">password (bcrypt)</text><text x="320" y="172" text-anchor="middle" font-weight="800">role : user | admin</text><text x="320" y="187" text-anchor="middle" fill="#6f6a86">createdAt</text>
+  </g>
+  <g>
+    <rect x="12" y="14" width="150" height="82" rx="8" fill="#fff" stroke="#9b8bc9" stroke-width="1.4"/>
+    <text x="87" y="33" text-anchor="middle" font-weight="800" fill="#5b4a8c" font-size="12">Livre</text>
+    <text x="87" y="49" text-anchor="middle">owner → User</text><text x="87" y="63" text-anchor="middle">titre · auteur · genre</text><text x="87" y="77" text-anchor="middle">totalPages · pagesLues</text><text x="87" y="91" text-anchor="middle">statut · note · dateFin</text>
+  </g>
+  <g>
+    <rect x="12" y="206" width="150" height="82" rx="8" fill="#fff" stroke="#9b8bc9" stroke-width="1.4"/>
+    <text x="87" y="225" text-anchor="middle" font-weight="800" fill="#5b4a8c" font-size="12">Citation</text>
+    <text x="87" y="241" text-anchor="middle">owner → User</text><text x="87" y="255" text-anchor="middle">livre → Livre (facultatif)</text><text x="87" y="269" text-anchor="middle">texte · auteur · theme</text><text x="87" y="283" text-anchor="middle">partagee · favorite</text>
+  </g>
+  <g>
+    <rect x="478" y="14" width="150" height="96" rx="8" fill="#fff" stroke="#9b8bc9" stroke-width="1.4"/>
+    <text x="553" y="33" text-anchor="middle" font-weight="800" fill="#5b4a8c" font-size="12">Club</text>
+    <text x="553" y="49" text-anchor="middle">nom · description</text><text x="553" y="63" text-anchor="middle">livreDuMois</text><text x="553" y="77" text-anchor="middle">createur → User</text><text x="553" y="91" text-anchor="middle">membres[ ] → User</text><text x="553" y="105" text-anchor="middle" font-weight="800">reunions[ ] (sous-document)</text>
+  </g>
+  <g>
+    <rect x="478" y="132" width="150" height="62" rx="8" fill="#fff" stroke="#9b8bc9" stroke-width="1.4"/>
+    <text x="553" y="151" text-anchor="middle" font-weight="800" fill="#5b4a8c" font-size="12">Objectif</text>
+    <text x="553" y="167" text-anchor="middle">owner → User (unique)</text><text x="553" y="181" text-anchor="middle">objectif · rappelActif · rappelHeure</text>
+  </g>
+  <g>
+    <rect x="478" y="214" width="150" height="74" rx="8" fill="#fff" stroke="#9b8bc9" stroke-width="1.4"/>
+    <text x="553" y="233" text-anchor="middle" font-weight="800" fill="#5b4a8c" font-size="12">Historique</text>
+    <text x="553" y="249" text-anchor="middle">user → User</text><text x="553" y="263" text-anchor="middle">action · entite · entiteId</text><text x="553" y="277" text-anchor="middle">libelle · detail · createdAt</text>
+  </g>
+  <path d="M162,70 L248,120" stroke="#5b4a8c" stroke-width="1.6" marker-end="url(#g)"/>
+  <path d="M162,236 L250,182" stroke="#5b4a8c" stroke-width="1.6" marker-end="url(#g)"/>
+  <path d="M478,62 L392,118" stroke="#5b4a8c" stroke-width="1.6" marker-end="url(#g)"/>
+  <path d="M478,163 L392,152" stroke="#5b4a8c" stroke-width="1.6" marker-end="url(#g)"/>
+  <path d="M478,244 L390,188" stroke="#5b4a8c" stroke-width="1.6" marker-end="url(#g)"/>
+  <path d="M87,206 L87,96" stroke="#9b8bc9" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#g)"/>
+  <text x="96" y="154" fill="#6f6a86" font-size="9.5">livre (facultatif)</text>
+</svg>
+<figcaption>Figure 2 — Les six collections et leurs références (flèche pleine : « appartient à / référence un utilisateur »).</figcaption>
+</figure>
+
+<h2 id="c2-user">2.1 User — comptes et rôle</h2>
+<p>Le schéma <code>User</code> porte l'identité et le <strong>rôle</strong>. Le choix de conception : un seul schéma pour les deux types d'utilisateurs, avec un champ <code>role</code> restreint à <code>user</code> ou <code>admin</code> (<code>enum</code>), plutôt qu'un schéma « Admin » séparé. Le mot de passe est déclaré <code>select: false</code> : il n'est jamais renvoyé par une requête, sauf demande explicite (<code>.select("+password")</code>).</p>
+<extrait src="backend/src/models/User.js" from="export const ROLES" to="export default" titre="schéma User"/>
+
+<h2 id="c2-livre">2.2 Livre</h2>
+<p>Un livre appartient à un lecteur (<code>owner</code>, indexé pour accélérer « mes livres »). Le <code>statut</code> est limité à trois valeurs. La cohérence entre statut, pages lues et date de fin est assurée par le contrôleur (voir § 4.3).</p>
+<extrait src="backend/src/models/Livre.js" from="const livreSchema" n="15" titre="schéma Livre"/>
+
+<h2 id="c2-citation">2.3 Citation</h2>
+<p>Une citation référence son lecteur (<code>owner</code>) et, si besoin, un livre (<code>livre</code>, <code>null</code> par défaut). Les booléens <code>partagee</code> et <code>favorite</code> pilotent la communauté et la « citation préférée ».</p>
+<extrait src="backend/src/models/Citation.js" from="const citationSchema" n="12" titre="schéma Citation"/>
+
+<h2 id="c2-club">2.4 Club et réunions</h2>
+<p>Le club contient la liste de ses <code>membres</code> (références vers <code>User</code>) et un tableau de <code>reunions</code>. Une réunion n'a pas de collection propre : c'est un <strong>sous-document</strong>, car elle n'existe que dans son club. La validation <code>dateValide</code> refuse les dates impossibles (ex. 30 février).</p>
+<extrait src="backend/src/models/Club.js" from="// Date de réunion" to="clubSchema.index" titre="schémas Club et Réunion"/>
+
+<h2 id="c2-objectif">2.5 Objectif</h2>
+<p>Un seul document par lecteur (<code>owner</code> est <code>unique</code>) : l'objectif annuel et le rappel quotidien. L'heure du rappel est validée par expression régulière.</p>
+<extrait src="backend/src/models/Objectif.js" from="const objectifSchema" n="10" titre="schéma Objectif"/>
+
+<h2 id="c2-historique">2.6 Historique</h2>
+<p>Le journal d'activité : une ligne par action importante (qui, quoi, sur quelle entité). Les actions et entités possibles sont des listes fermées (<code>enum</code>). L'index sur <code>createdAt</code> accélère l'affichage « le plus récent d'abord ».</p>
+<extrait src="backend/src/models/Historique.js" from="export const ACTIONS" to="historiqueSchema.index" titre="schéma Historique"/>
+
+<table class="t">
+  <tr><th>Collection</th><th>Index</th><th>Relation</th><th>Suppression d'un compte</th></tr>
+  <tr><td>users</td><td>email unique</td><td>—</td><td>supprimé en dernier</td></tr>
+  <tr><td>livres</td><td>owner</td><td>N livres → 1 user</td><td>supprimés avec le compte</td></tr>
+  <tr><td>citations</td><td>owner</td><td>N citations → 1 user, 0..1 livre</td><td>supprimées avec le compte</td></tr>
+  <tr><td>clubs</td><td>membres</td><td>créateur + N membres → users</td><td>le compte quitte les clubs ; un club orphelin passe à un autre membre ou disparaît</td></tr>
+  <tr><td>objectifs</td><td>owner unique</td><td>1 objectif → 1 user</td><td>supprimé avec le compte</td></tr>
+  <tr><td>historiques</td><td>user, createdAt</td><td>N lignes → 1 user</td><td>supprimées avec le compte</td></tr>
+</table>
+</section><!--fin-chap-->

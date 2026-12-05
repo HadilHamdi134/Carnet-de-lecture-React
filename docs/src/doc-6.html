@@ -1,0 +1,142 @@
+<section class="chap" id="c9">
+<h1 id="h-c9">9. Installation et utilisation</h1>
+
+<h2 id="c9-prerequis">9.1 Prérequis</h2>
+<ul>
+  <li><strong>Node.js 22</strong> ou plus récent.</li>
+  <li><strong>MongoDB</strong> en local (<code>mongod</code> sur <code>127.0.0.1:27017</code>) ou un cluster Atlas — nécessaire seulement pour le mode API.</li>
+  <li>Un navigateur Edge ou Chrome pour les tests dans le navigateur.</li>
+</ul>
+
+<h2 id="c9-api">9.2 Démarrer en mode API</h2>
+<pre class="plain"># 1) Backend
+cd backend
+npm install
+cp .env.example .env      # puis renseigner JWT_SECRET (32 caractères minimum)
+npm run seed              # facultatif : données de démonstration
+npm run dev               # API sur http://localhost:5000
+
+# 2) Frontend (autre terminal)
+cd frontend
+npm install
+cp .env.example .env      # contient VITE_API_URL=http://localhost:5000/api
+npm run dev               # application sur http://localhost:5173</pre>
+<p>Pour générer un secret : <code>node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"</code>. Les variables du backend sont décrites dans <code>backend/.env.example</code> :</p>
+<table class="t">
+  <tr><th>Variable</th><th>Rôle</th><th>Défaut</th></tr>
+  <tr><td><code>PORT</code></td><td>Port de l'API</td><td>5000</td></tr>
+  <tr><td><code>MONGO_URI</code></td><td>Adresse MongoDB (local ou Atlas)</td><td>obligatoire</td></tr>
+  <tr><td><code>JWT_SECRET</code></td><td>Secret de signature des jetons (≥ 32 caractères)</td><td>obligatoire</td></tr>
+  <tr><td><code>JWT_EXPIRES_IN</code></td><td>Durée de la session</td><td>7d (7 jours)</td></tr>
+  <tr><td><code>CORS_ORIGIN</code></td><td>Origine(s) autorisée(s), séparées par des virgules</td><td>http://localhost:5173</td></tr>
+  <tr><td><code>AUTH_RATE_MAX</code>, <code>AUTH_RATE_WINDOW_MIN</code></td><td>Limite de tentatives login/register</td><td>10 par 15 minutes</td></tr>
+</table>
+
+<h2 id="c9-local">9.3 Démarrer en mode local</h2>
+<p>Videz <code>VITE_API_URL</code> dans <code>frontend/.env</code> (ou supprimez le fichier) puis lancez <code>npm run dev</code> dans <code>frontend/</code>. Aucune base de données n'est nécessaire ; tout est stocké dans le navigateur. Les pages Historique, Mon compte et Administration n'existent qu'en mode API.</p>
+
+<h2 id="c9-comptes">9.4 Comptes de démonstration</h2>
+<p>La commande <code>npm run seed</code> crée (et recrée à volonté, sans toucher à vos propres comptes) :</p>
+<table class="t">
+  <tr><th>Rôle</th><th>E-mail</th><th>Mot de passe</th><th>Arrive sur</th></tr>
+  <tr><td>Lecteur</td><td>demo@carnet.fr</td><td>motdepasse123</td><td>son carnet : 14 livres (11 terminés de genres variés, 1 en cours, 2 à lire), 4 citations, objectif, historique</td></tr>
+  <tr><td>Administrateur</td><td>admin@carnet.fr</td><td>admin12345</td><td>le tableau de bord d'administration</td></tr>
+</table>
+<p>Le seed crée aussi cinq lecteurs « de figuration » qui partagent des citations (ils alimentent l'onglet Communauté ; leur mot de passe est aléatoire et jamais affiché, on ne peut pas se connecter avec eux) et deux clubs à rejoindre. Pour donner le rôle administrateur à un compte existant : <code>npm run promouvoir -- email@exemple.fr</code>.</p>
+<extrait src="backend/src/seed.js" from="export async function peupler" n="11" titre="le seed ne supprime que les comptes de démonstration"/>
+
+<h2 id="c9-depannage">9.5 Dépannage</h2>
+<table class="t">
+  <tr><th>Symptôme</th><th>Cause probable</th></tr>
+  <tr><td>« Configuration invalide : JWT_SECRET… » au démarrage</td><td>Secret absent, trop court (&lt; 32 caractères) ou valeur d'exemple</td></tr>
+  <tr><td>« Connexion MongoDB impossible »</td><td><code>mongod</code> non démarré ou <code>MONGO_URI</code> incorrect</td></tr>
+  <tr><td>« Serveur injoignable » dans l'application</td><td>API arrêtée, ou <code>CORS_ORIGIN</code> ne contient pas l'adresse du frontend</td></tr>
+  <tr><td>L'application ne propose que le mode local</td><td><code>VITE_API_URL</code> vide : renseignez-le puis relancez <code>npm run dev</code></td></tr>
+  <tr><td>429 à la connexion</td><td>Plus de 10 tentatives en 15 minutes depuis la même adresse</td></tr>
+  <tr><td>Reconnecté à la page de connexion après 7 jours</td><td>Comportement normal : la session a expiré</td></tr>
+</table>
+</section><!--fin-chap-->
+
+<section class="chap" id="c10">
+<h1 id="h-c10">10. Correspondance avec le cours React</h1>
+<p>Le document de présentation du projet prévoyait d'utiliser les notions du cours. Voici où chacune est mise en pratique dans le code livré.</p>
+<table class="t">
+  <tr><th>Notion du cours</th><th>Utilisation dans le projet</th><th>Fichiers</th></tr>
+  <tr><td>Composants et props</td><td>Cartes, badges, barres, étoiles, formulaires réutilisables</td><td><code>LivreCard</code>, <code>CitationCard</code>, <code>Badge</code>, <code>StarRating</code>, <code>ProgressBar</code>, <code>StatCard</code></td></tr>
+  <tr><td><code>useState</code></td><td>Filtres, champs de formulaire, onglets, ouverture de formulaires, message d'information</td><td><code>Livres.jsx</code>, <code>Citations.jsx</code>, <code>LivreDetail.jsx</code>, <code>Defi.jsx</code></td></tr>
+  <tr><td>Événements et formulaires</td><td>Ajout d'un livre, saisie d'une citation, changement de statut, champs contrôlés avec validation</td><td><code>LivreForm</code>, <code>CitationForm</code>, <code>Login</code>, <code>Register</code></td></tr>
+  <tr><td>Rendu conditionnel</td><td>Affichage selon le statut du livre, badge débloqué ou non, écrans vides, rôle administrateur</td><td><code>LivreCard</code>, <code>Badge</code>, <code>Layout</code>, <code>AdminRoute</code></td></tr>
+  <tr><td>Listes : <code>map</code>, <code>filter</code>, <code>reduce</code>, <code>key</code></td><td>Liste de livres, filtres, tri, calcul des statistiques, regroupement des citations</td><td><code>Livres.jsx</code>, <code>stats.js</code>, <code>Citations.jsx</code></td></tr>
+  <tr><td><code>useEffect</code></td><td>Sauvegarde automatique, chargement depuis l'API, rappel quotidien, recherche différée (avec nettoyage)</td><td><code>useLocalStorage</code>, <code>LibraryContext</code>, <code>useDailyReminder</code>, <code>AdminUtilisateurs</code></td></tr>
+  <tr><td><code>useContext</code> / <code>useReducer</code></td><td>État global des livres, citations, clubs et de l'authentification</td><td><code>LibraryContext</code>, <code>libraryReducer</code>, <code>AuthContext</code></td></tr>
+  <tr><td><code>useMemo</code></td><td>Statistiques, badges, portrait, filtrage des livres, regroupement des citations</td><td><code>useReadingData</code>, <code>Livres.jsx</code>, <code>Citations.jsx</code></td></tr>
+  <tr><td><code>useCallback</code>, <code>React.memo</code></td><td>Références stables pour éviter des rendus inutiles</td><td><code>Livres.jsx</code> (<code>handleDelete</code>), <code>LivreCard</code></td></tr>
+  <tr><td><code>useRef</code></td><td>Lire la dernière valeur sans relancer un effet</td><td><code>useDailyReminder</code>, <code>LibraryContext</code></td></tr>
+  <tr><td>Hooks personnalisés</td><td>Logique partagée</td><td><code>useLocalStorage</code>, <code>useToggle</code>, <code>useReadingData</code>, <code>useDailyReminder</code></td></tr>
+  <tr><td>React Router</td><td>Routes imbriquées, routes protégées, paramètre <code>:id</code>, redirections, 404</td><td><code>App.jsx</code>, <code>ProtectedRoute</code>, <code>AdminRoute</code>, <code>Layout</code></td></tr>
+  <tr><td>Chargement différé</td><td>La bibliothèque 3D n'est chargée qu'à la demande</td><td><code>Etagere.jsx</code> (<code>lazy</code>, <code>Suspense</code>)</td></tr>
+  <tr><td>Appels asynchrones</td><td><code>fetch</code>, <code>async/await</code>, gestion d'erreurs, annulation d'un chargement</td><td><code>services/api.js</code>, <code>libraryActions.js</code></td></tr>
+</table>
+<div class="note"><p>Le document de présentation annonçait « une évolution possible vers un back-end MERN » : elle est réalisée (Node, Express, MongoDB, avec React côté interface), et le mode local d'origine est conservé.</p></div>
+</section><!--fin-chap-->
+
+<section class="chap" id="c11">
+<h1 id="h-c11">11. Annexes</h1>
+
+<h2 id="a-routes">11.1 Toutes les routes de l'API</h2>
+<p>Base : <code>http://localhost:5000/api</code>. Toutes les routes demandent <code>Authorization: Bearer &lt;jeton&gt;</code>, sauf celles marquées « public ».</p>
+<table class="t">
+  <tr><th>Méthode</th><th>Route</th><th>Description</th></tr>
+  <tr><td>GET</td><td><code>/health</code></td><td>L'API répond (public)</td></tr>
+  <tr><td>POST</td><td><code>/auth/register</code></td><td>Inscription → <code>{ token, user }</code> ; 409 si e-mail pris (public)</td></tr>
+  <tr><td>POST</td><td><code>/auth/login</code></td><td>Connexion → <code>{ token, user }</code> (public)</td></tr>
+  <tr><td>GET</td><td><code>/auth/me</code></td><td>Mon profil et mon rôle</td></tr>
+  <tr><td>PUT</td><td><code>/auth/me</code></td><td>Modifier mon nom ou mon mot de passe (ancien exigé)</td></tr>
+  <tr><td>DELETE</td><td><code>/auth/me</code></td><td>Supprimer mon compte (mot de passe exigé)</td></tr>
+  <tr><td>GET, POST</td><td><code>/livres</code></td><td>Lister (filtre <code>?statut=</code>) / créer</td></tr>
+  <tr><td>GET, PUT, DELETE</td><td><code>/livres/:id</code></td><td>Lire / modifier / supprimer un livre</td></tr>
+  <tr><td>GET</td><td><code>/citations/communaute</code></td><td>Citations partagées, sans identité (public)</td></tr>
+  <tr><td>GET, POST</td><td><code>/citations</code></td><td>Lister (filtre <code>?theme=</code>) / créer</td></tr>
+  <tr><td>GET, PUT, DELETE</td><td><code>/citations/:id</code></td><td>Lire / modifier / supprimer une citation</td></tr>
+  <tr><td>GET, POST</td><td><code>/clubs</code></td><td>Lister tous les clubs / en créer un</td></tr>
+  <tr><td>GET, PUT, DELETE</td><td><code>/clubs/:id</code></td><td>Lire / modifier / supprimer (créateur seulement pour modifier et supprimer)</td></tr>
+  <tr><td>POST</td><td><code>/clubs/:id/rejoindre</code>, <code>/quitter</code></td><td>Rejoindre / quitter</td></tr>
+  <tr><td>PUT</td><td><code>/clubs/:id/livre-du-mois</code></td><td>Définir le livre du mois (membres)</td></tr>
+  <tr><td>POST</td><td><code>/clubs/:id/reunions</code></td><td>Planifier une réunion (membres)</td></tr>
+  <tr><td>DELETE</td><td><code>/clubs/:id/reunions/:reunionId</code></td><td>Supprimer une réunion (auteur ou créateur)</td></tr>
+  <tr><td>GET, PUT, DELETE</td><td><code>/objectif</code></td><td>Lire / modifier / réinitialiser l'objectif et le rappel</td></tr>
+  <tr><td>GET, DELETE</td><td><code>/historique</code></td><td>Mon historique (filtres, pagination) / le vider</td></tr>
+  <tr><td>DELETE</td><td><code>/historique/:id</code></td><td>Supprimer une ligne</td></tr>
+  <tr><td>GET</td><td><code>/admin/stats</code></td><td><span class="pill">admin</span> Chiffres globaux de la plateforme</td></tr>
+  <tr><td>GET, POST</td><td><code>/admin/utilisateurs</code></td><td><span class="pill">admin</span> Lister (recherche <code>?q=</code>) / créer un compte</td></tr>
+  <tr><td>GET, PUT, DELETE</td><td><code>/admin/utilisateurs/:id</code></td><td><span class="pill">admin</span> Lire / modifier (nom, e-mail, rôle, mot de passe) / supprimer</td></tr>
+  <tr><td>GET</td><td><code>/admin/historique</code></td><td><span class="pill">admin</span> Journal global (filtres utilisateur, action, entité)</td></tr>
+  <tr><td>GET, DELETE</td><td><code>/admin/citations</code>, <code>/admin/citations/:id</code></td><td><span class="pill">admin</span> Modération des citations partagées</td></tr>
+  <tr><td>GET, DELETE</td><td><code>/admin/clubs</code>, <code>/admin/clubs/:id</code></td><td><span class="pill">admin</span> Modération des clubs</td></tr>
+</table>
+<h3>Codes de réponse utilisés</h3>
+<table class="t">
+  <tr><th>Code</th><th>Signification dans l'API</th></tr>
+  <tr><td>200 / 201 / 204</td><td>Succès / ressource créée / succès sans contenu (suppression)</td></tr>
+  <tr><td>400</td><td>Données invalides (validation, identifiant mal formé, JSON invalide)</td></tr>
+  <tr><td>401</td><td>Non authentifié : jeton absent, invalide, expiré, ou compte supprimé ; identifiants de connexion incorrects</td></tr>
+  <tr><td>403</td><td>Authentifié mais non autorisé (rôle insuffisant, pas membre du club…)</td></tr>
+  <tr><td>404</td><td>Ressource introuvable (ou appartenant à un autre lecteur)</td></tr>
+  <tr><td>409</td><td>Conflit : e-mail déjà pris, dernier administrateur, auto-modification interdite</td></tr>
+  <tr><td>429</td><td>Trop de tentatives de connexion ou d'inscription</td></tr>
+</table>
+
+<h2 id="a-glossaire">11.2 Glossaire</h2>
+<table class="t">
+  <tr><th>Terme</th><th>Signification</th></tr>
+  <tr><td>API REST</td><td>Interface où chaque ressource (livres, clubs…) a une URL et où les verbes HTTP (GET, POST, PUT, DELETE) disent l'opération</td></tr>
+  <tr><td>CRUD</td><td>Create, Read, Update, Delete : les quatre opérations de base sur une ressource</td></tr>
+  <tr><td>JWT</td><td>JSON Web Token : jeton signé que le client présente à chaque requête pour prouver son identité</td></tr>
+  <tr><td>bcrypt</td><td>Algorithme de hachage de mots de passe, lent à dessein et avec sel intégré</td></tr>
+  <tr><td>Schéma Mongoose</td><td>Description de la forme et des règles d'un document MongoDB</td></tr>
+  <tr><td>Middleware</td><td>Fonction qui s'exécute avant le contrôleur (authentification, limitation…)</td></tr>
+  <tr><td>Reducer</td><td>Fonction pure <code>(état, action) → nouvel état</code></td></tr>
+  <tr><td>Mass assignment</td><td>Faille où un client impose des champs que le serveur n'aurait pas dû accepter</td></tr>
+  <tr><td>Idempotent</td><td>Se répéter ne change pas le résultat (rejoindre deux fois = rejoindre une fois)</td></tr>
+</table>
+</section><!--fin-chap-->

@@ -1,0 +1,118 @@
+<section class="chap" id="c4">
+<h1 id="h-c4">4. Les fonctionnalités, une par une</h1>
+<p>Chaque fonctionnalité est présentée de la même façon : ce que voit l'utilisateur, le code <strong>backend</strong> (modèle, route, contrôleur), le code <strong>frontend</strong> (page, état, composant) et les tests qui la vérifient. Les extraits sont lus directement dans les fichiers du projet ; le numéro de ligne indiqué est celui du fichier.</p>
+
+<h2 id="f-auth">4.1 Inscription, connexion et sessions</h2>
+<p><strong>Côté utilisateur.</strong> Un visiteur arrive sur une page de présentation, crée un compte (nom, e-mail, mot de passe d'au moins 8 caractères) ou se connecte. La session reste ouverte <strong>7 jours</strong>, puis le compte est déconnecté automatiquement.</p>
+
+<h3>Backend : inscription et connexion</h3>
+<ul>
+  <li>Le mot de passe est haché avec <strong>bcrypt</strong> (sel aléatoire inclus) ; seul le hash est stocké.</li>
+  <li>Un e-mail déjà utilisé renvoie <strong>409</strong> (insensible à la casse et aux espaces).</li>
+  <li>Le rôle n'est <strong>jamais</strong> lu dans le corps de la requête : on ne peut pas se déclarer administrateur à l'inscription.</li>
+  <li>À la connexion, « e-mail inconnu » et « mauvais mot de passe » donnent exactement le même message (401), pour ne pas révéler quels e-mails existent.</li>
+</ul>
+<extrait src="backend/src/controllers/authController.js" from="export async function register" to="res.json({ token: signer(user)" titre="inscription puis connexion"/>
+<p>Le jeton JWT ne contient que l'identifiant du compte, signé avec <code>JWT_SECRET</code>. Sa durée de vie est de 7 jours par défaut (variable <code>JWT_EXPIRES_IN</code>, ex. <code>12h</code>).</p>
+<extrait src="backend/src/controllers/authController.js" from="// Le payload du JWT" n="3" titre="signature du jeton"/>
+
+<figure class="schema">
+<svg viewBox="0 0 640 178" width="620" font-family="Nunito, sans-serif" font-size="10.5">
+  <defs><marker id="i" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#5b4a8c"/></marker></defs>
+  <g text-anchor="middle" font-weight="800" fill="#5b4a8c" font-size="12"><text x="90" y="16">Navigateur (React)</text><text x="320" y="16">API Express</text><text x="550" y="16">MongoDB</text></g>
+  <g stroke="#b9b2d3" stroke-dasharray="3 3"><path d="M90,24 L90,168"/><path d="M320,24 L320,168"/><path d="M550,24 L550,168"/></g>
+  <g stroke="#5b4a8c" stroke-width="1.6" marker-end="url(#i)"><path d="M90,42 L318,42"/><path d="M322,66 L548,66"/><path d="M320,102 L92,102"/><path d="M90,138 L318,138"/></g>
+  <g font-size="10"><text x="204" y="36" text-anchor="middle">POST /auth/login  { email, motDePasse }</text><text x="436" y="60" text-anchor="middle">findOne(email) + bcrypt.compare</text>
+  <text x="204" y="96" text-anchor="middle">200 { token (7 jours), user }</text><text x="204" y="132" text-anchor="middle">GET /livres  Authorization: Bearer token</text></g>
+  <text x="436" y="156" text-anchor="middle" font-size="9.5" fill="#6f6a86">auth : jwt.verify → User.findById → req.user</text>
+</svg>
+<figcaption>Figure 4 — Connexion puis appel d'une route protégée.</figcaption>
+</figure>
+
+<h3>Frontend : envoi du jeton et déconnexion automatique</h3>
+<p>Toutes les requêtes passent par une seule fonction, <code>request</code>, qui ajoute l'en-tête <code>Authorization</code>. Si le serveur répond <strong>401</strong> alors qu'un jeton était envoyé (jeton expiré ou compte supprimé), le fournisseur d'authentification est prévenu et déconnecte l'utilisateur : après 7 jours, le prochain appel le ramène à la page de connexion.</p>
+<extrait src="frontend/src/services/api.js" from="async function request" to="return data;" titre="fonction unique d'appel à l'API"/>
+<extrait src="frontend/src/context/AuthContext.jsx" from="const deconnecter = useCallback(" n="16" titre="le jeton est vérifié au chargement ; 401 ⇒ déconnexion"/>
+
+<h3>Mode local : mot de passe haché dans le navigateur, session de 7 jours</h3>
+<p>Sans API, les comptes sont dans <code>localStorage</code>. Le mot de passe n'est jamais stocké en clair : un sel aléatoire puis <strong>PBKDF2</strong> (100 000 itérations, SHA-256) via l'API Web Crypto. La date d'ouverture de la session est mémorisée ; au-delà de 7 jours, la session est refermée.</p>
+<extrait src="frontend/src/utils/security.js" from="export async function hacherMotDePasse" n="15" titre="hachage PBKDF2 (équivalent navigateur de bcrypt)"/>
+<extrait src="frontend/src/context/AuthContext.jsx" from="// Date d'ouverture de la session" n="14" titre="expiration de la session locale"/>
+<p><strong>Vérifié par :</strong> <code>auth.test.js</code> (JWT à payload réduit, 7 jours, message identique, jetons refusés), <code>securite.test.js</code> (409, secret, durée), <code>ratelimit.test.js</code>, et le test navigateur « session : encore ouverte après 6 jours, déconnexion après 7 jours ».</p>
+
+<h2 id="f-profil">4.2 Mon compte : profil, mot de passe, suppression</h2>
+<p><strong>Côté utilisateur.</strong> La page « Mon compte » permet de changer son nom, son mot de passe (en saisissant l'ancien) et de supprimer son compte (en confirmant par le mot de passe). La suppression efface tout en cascade (voir § 3.6).</p>
+<extrait src="backend/src/controllers/authController.js" from="// Modifier son profil" to="await user.save();" titre="PUT /api/auth/me"/>
+<extrait src="backend/src/controllers/authController.js" from="// Supprimer son propre compte" n="11" titre="DELETE /api/auth/me — le dernier administrateur ne peut pas disparaître"/>
+<div class="note"><p>Côté frontend, ces appels utilisent l'option <code>garder401</code> : un mauvais mot de passe de confirmation renvoie 401, mais ce n'est pas un jeton expiré, donc l'utilisateur ne doit pas être déconnecté.</p></div>
+
+<h2 id="f-livres">4.3 Carnet de lecture : les livres</h2>
+<p><strong>Côté utilisateur.</strong> Page « Mes livres » : ajouter un livre (titre, auteur, genre, nombre de pages), le rechercher, le filtrer par statut ou genre, le trier ; ouvrir sa fiche pour saisir la page actuelle, changer son statut (à lire / en cours / terminé), le noter sur 5 étoiles et noter sa citation préférée.</p>
+
+<h3>Backend : CRUD et règles de cohérence</h3>
+<p>Cinq opérations (créer, lister, lire, modifier, supprimer) sont exposées sur <code>/api/livres</code>, toutes limitées aux livres du lecteur connecté. Deux protections :</p>
+<ul>
+  <li><strong>Liste blanche de champs</strong> (<code>CHAMPS</code>/<code>extraire</code>) : un client ne peut pas injecter <code>owner</code> ou <code>_id</code> (« mass assignment »).</li>
+  <li><strong>Filtre <code>owner</code> systématique</strong> : lire, modifier ou supprimer le livre de quelqu'un d'autre renvoie 404.</li>
+</ul>
+<extrait src="backend/src/controllers/livreController.js" from="// Liste blanche" n="3" titre="champs autorisés"/>
+<p>La fonction <code>normaliser</code> garde statut, pages lues et date de fin cohérents : lire des pages passe un livre « à lire » en « en cours » ; atteindre le total le passe en « terminé » avec une date de fin ; « terminé » force toutes les pages ; les pages hors bornes sont ramenées entre 0 et le total.</p>
+<extrait src="backend/src/controllers/livreController.js" from="// Cohérence statut" to="return { ...data, statut" titre="cohérence statut / pages / date de fin"/>
+<extrait src="backend/src/controllers/livreController.js" from="export async function modifier" to="res.json(existant);" titre="modification + écriture dans le journal"/>
+<extrait src="backend/src/controllers/livreController.js" from="export async function supprimer" n="7" titre="suppression : les citations liées sont conservées"/>
+
+<h3>Frontend : la même règle côté navigateur</h3>
+<p>Pour que le mode local donne exactement le même résultat, le reducer applique la même logique (<code>normaliser</code>). Un reducer est une fonction <em>pure</em> : mêmes entrées, même sortie ; les identifiants et dates sont fournis par les actions.</p>
+<extrait src="frontend/src/context/libraryReducer.js" from="// Garde la cohérence" to="return { ...livre, totalPages" titre="normalisation d'un livre"/>
+<extrait src="frontend/src/context/libraryReducer.js" from='case "SET_PAGES"' n="6" titre="action : changer la page actuelle"/>
+<p>La page <code>Livres</code> calcule la liste affichée avec <code>filter</code> (recherche, statut, genre) puis <code>sort</code>, mémoïsée par <code>useMemo</code> : elle n'est recalculée que si les livres ou les filtres changent.</p>
+<extrait src="frontend/src/pages/Livres.jsx" from="// filter + sort mémoïsés" to="}, [livres, filtres]);" titre="recherche, filtres et tri"/>
+<p>Chaque carte de livre est un composant mémoïsé (<code>React.memo</code>) et affiche la progression seulement si le livre est commencé (rendu conditionnel).</p>
+<extrait src="frontend/src/components/LivreCard.jsx" from="// React.memo" n="3" titre="composant mémoïsé"/>
+<extrait src="frontend/src/components/LivreCard.jsx" from="{/* Rendu conditionnel" n="11" titre="rendu conditionnel selon le statut"/>
+<p><strong>Note sur 5 étoiles.</strong> Cliquer sur l'étoile de la note actuelle remet la note à zéro.</p>
+<extrait src="frontend/src/components/StarRating.jsx" from="// Re-cliquer" n="2" titre="composant StarRating"/>
+<p><strong>Saisie de la page actuelle.</strong> Le champ est validé à la sortie du champ ou avec la touche Entrée ; les boutons +10, +25 et « Terminé ✓ » accélèrent la saisie.</p>
+<extrait src="frontend/src/pages/LivreDetail.jsx" from="value={pagesInput}" n="7" titre="champ « Page actuelle »"/>
+<p><strong>Vérifié par :</strong> <code>livres.test.js</code> (10 tests : validation, cohérence, isolation entre comptes, mass assignment, identifiants invalides) et les tests navigateur « livres : recherche, filtres, tri » et « détail : saisie des pages ».</p>
+
+<h2 id="f-stats">4.4 Statistiques et tableau de bord du lecteur</h2>
+<p><strong>Côté utilisateur.</strong> L'accueil affiche le prénom, la date, la progression de l'objectif annuel (anneau), le livre en cours, la citation du jour, les derniers badges et des statistiques : livres terminés, pages lues, note moyenne, répartition par genre.</p>
+<p>Les statistiques sont calculées par une fonction pure avec <code>filter</code> et <code>reduce</code>. Un hook personnalisé, <code>useReadingData</code>, les mémoïse avec <code>useMemo</code> pour que les pages les partagent sans recalcul inutile.</p>
+<extrait src="frontend/src/utils/stats.js" from="export function calculerStats" to=".sort((a, b) => b.nombre - a.nombre);" titre="calcul des statistiques"/>
+<extrait src="frontend/src/hooks/useReadingData.js" from="export function useReadingData" n="11" titre="calculs dérivés mémoïsés"/>
+<p>Le tableau de bord choisit les badges à mettre en avant : les derniers débloqués, complétés par ceux qui sont les plus proches d'être gagnés.</p>
+<extrait src="frontend/src/pages/Dashboard.jsx" from="// Badges à afficher" n="9" titre="choix des badges affichés"/>
+
+<h2 id="f-citations">4.5 Citations : classement, partage et communauté</h2>
+<p><strong>Côté utilisateur.</strong> On enregistre des citations (texte, auteur, thème, livre lié), on les classe <strong>par livre, par auteur ou par thème</strong>, on les marque « favorites » et on peut les <strong>partager</strong> : elles apparaissent alors dans l'onglet « Communauté », vu par tous les lecteurs.</p>
+<h3>Backend</h3>
+<p>La route <code>GET /api/citations/communaute</code> est <strong>publique</strong> (déclarée avant <code>router.use(auth)</code>) et ne renvoie que le texte, l'auteur et le thème des citations partagées : l'identité de leur propriétaire n'est jamais exposée.</p>
+<extrait src="backend/src/controllers/citationController.js" from="// Citations partagées" n="4" titre="citations de la communauté"/>
+<extrait src="backend/src/controllers/citationController.js" from="export async function creer" n="5" titre="création d'une citation"/>
+<h3>Frontend</h3>
+<p>Le classement regroupe les citations avec <code>reduce</code> : la clé du groupe dépend du classement choisi. L'opérateur <code>??=</code> crée le tableau du groupe au premier élément.</p>
+<extrait src="frontend/src/pages/Citations.jsx" from="// Regroupement des citations" to="}, [citations, livres, classement, theme, recherche]);" titre="regroupement par livre, auteur ou thème"/>
+<p>Marquer « favorite » ou « partagée » est une bascule générique : le serveur est mis à jour d'abord, puis l'état local.</p>
+<extrait src="frontend/src/context/libraryActions.js" from="const basculer" n="8" titre="bascule favorite / partagée (mode API)"/>
+<p><strong>Vérifié par :</strong> <code>citations.test.js</code> (7 tests : communauté sans identité, isolation, validation) et le test navigateur « citations : classement par auteur, favorite, filtre par thème ».</p>
+
+<h2 id="f-defi">4.6 Défi annuel, badges et rappel quotidien</h2>
+<p><strong>Côté utilisateur.</strong> Le lecteur fixe un objectif (livres à lire cette année), voit sa progression, débloque des <strong>badges</strong> (onze au total) et peut activer un <strong>rappel quotidien</strong> à l'heure de son choix.</p>
+
+<h3>Objectif et rappel : synchronisés avec le serveur</h3>
+<p>Le serveur ne garde qu'un document <code>Objectif</code> par lecteur. La modification est un <em>upsert</em> (créer s'il n'existe pas, sinon mettre à jour) avec validation ; si rien n'a été réglé, la lecture renvoie les valeurs par défaut sans rien créer.</p>
+<extrait src="backend/src/controllers/objectifController.js" from="export async function modifier" n="10" titre="PUT /api/objectif (upsert)"/>
+<p>Côté interface, taper « 12 » dans le champ produirait deux appels (« 1 » puis « 12 »). Une <strong>temporisation</strong> de 500 ms regroupe les modifications en un seul appel ; l'écran, lui, est mis à jour immédiatement.</p>
+<extrait src="frontend/src/context/libraryActions.js" from="// Tape-t-on" n="10" titre="sauvegarde groupée (debounce)"/>
+
+<h3>Les badges</h3>
+<p>Chaque badge est une donnée : une cible et une fonction qui calcule la valeur courante. Ajouter un badge = ajouter une ligne ; <code>evaluerBadges</code> en déduit « débloqué » et la progression.</p>
+<extrait src="frontend/src/utils/badges.js" from="export const BADGES" n="6" titre="définition des badges (extrait)"/>
+<extrait src="frontend/src/utils/badges.js" from="export function evaluerBadges" n="10" titre="évaluation"/>
+
+<h3>Le rappel quotidien</h3>
+<p>Le hook <code>useDailyReminder</code> vérifie l'heure toutes les 30 secondes avec <code>setInterval</code>, et <strong>nettoie</strong> l'intervalle quand le composant disparaît ou que l'heure change (<code>return () =&gt; clearInterval(id)</code>). Le rappel se déclenche une fois par jour : une bulle dans l'application et, si l'utilisateur l'a autorisée, une notification du navigateur. Les <code>useRef</code> permettent de lire les dernières valeurs sans relancer l'intervalle.</p>
+<extrait src="frontend/src/hooks/useDailyReminder.js" from="if (!rappel.actif) return undefined;" to="return () => clearInterval(id);" titre="rappel quotidien"/>
+<div class="attention"><p><strong>Limite connue :</strong> le rappel fonctionne tant que l'application est ouverte dans un onglet. Un rappel hors application (e-mail, notification push du téléphone) demanderait un service côté serveur ou un <em>service worker</em> ; ce n'est pas inclus.</p></div>
+<p><strong>Vérifié par :</strong> <code>objectif-profil.test.js</code> (valeurs par défaut, upsert, validation 0–365 et HH:MM), le test navigateur « défi : objectif atteint, badge débloqué, rappel déclenché ».</p>

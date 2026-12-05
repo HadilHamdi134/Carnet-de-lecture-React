@@ -50,6 +50,13 @@ Le seed ajoute aussi 5 lecteurs « de figuration » (qui partagent des citations
 
 Supprimez (ou videz) `VITE_API_URL` dans `frontend/.env`, puis `npm run dev` dans `frontend/`. Tout est stocké dans le navigateur (mot de passe haché en PBKDF2 + sel). Les clubs y sont des exemples locaux : le partage entre deux comptes n'existe qu'en mode API.
 
+## Documentation
+
+- [`docs/Cahier-des-charges.pdf`](docs/Cahier-des-charges.pdf) : besoins fonctionnels et non fonctionnels, droits, modèle de données, écrans, API, recette, limites.
+- [`docs/Documentation-technique.pdf`](docs/Documentation-technique.pdf) : explication de tout le projet, fonctionnalité par fonctionnalité, avec des extraits du vrai code.
+
+Les extraits de code sont lus directement dans les fichiers au moment de la génération : `npm run docs` (à la racine) régénère les deux PDF avec Edge ou Chrome ; les sources sont dans `docs/src/`.
+
 ## Routes de l'API
 
 Base : `http://localhost:5000/api`. Sauf mention contraire, toutes les routes demandent `Authorization: Bearer <token>`.
