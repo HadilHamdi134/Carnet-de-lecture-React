@@ -43,7 +43,14 @@ function colorerLigne(ligne) {
   return sortie + echapper(ligne.slice(dernier));
 }
 
-function lireExtrait({ src, from, to, n, titre, sans }) {
+// Commentaires explicatifs : docs/src/notes.mjs  { "fichier|ancre": [["morceau de ligne", "explication"], …] }
+// Les explications sont associées aux lignes dans l'ordre : chaque morceau est cherché à partir de la ligne suivante.
+import NOTES from "./src/notes.mjs";
+const manquants = [];
+const FERMANT = /^[)\]}]+[;,]*$/; // ligne composée seulement de fermetures : explication automatique
+const OUVRANT = /^[({\[]+$/;
+
+function lireExtrait({ src, from, to, n, titre }) {
   const fichier = path.join(racine, src);
   const lignes = fs.readFileSync(fichier, "utf8").replace(/\r\n/g, "\n").split("\n");
   const debut = lignes.findIndex((l) => l.includes(from));
@@ -55,19 +62,28 @@ function lireExtrait({ src, from, to, n, titre, sans }) {
   } else {
     fin = Math.min(lignes.length - 1, debut + Number(n ?? 10) - 1);
   }
-  const retire = new Set((sans ?? "").split(",").filter(Boolean).map(Number)); // lignes (n° réels) à masquer
-  const corps = [];
-  let saut = false;
+  const cle = `${src}|${from}`;
+  const notes = NOTES[cle] ?? [];
+  let k = 0; // prochaine explication attendue
+  const lignesHtml = [];
   for (let i = debut; i <= fin; i++) {
-    if (retire.has(i + 1)) {
-      if (!saut) corps.push(`<span class="ln"> </span><span class="elide">…</span>`);
-      saut = true;
+    const brut = lignes[i];
+    const t = brut.trim();
+    let note = "";
+    if (t === "") {
+      lignesHtml.push(`<div class="r vide"><span class="ln">${i + 1}</span><span class="cd"></span><i></i></div>`);
       continue;
     }
-    saut = false;
-    corps.push(`<span class="ln">${i + 1}</span>${colorerLigne(lignes[i])}`);
+    if (k < notes.length && brut.includes(notes[k][0])) {
+      note = notes[k][1];
+      k++;
+    } else if (FERMANT.test(t)) note = "fin du bloc";
+    else if (OUVRANT.test(t)) note = "début du bloc";
+    else if (!t.startsWith("//") && !t.startsWith("/*") && !t.startsWith("*") && !t.startsWith("{/*")) manquants.push(`${cle}  ligne ${i + 1} : ${t.slice(0, 70)}`);
+    lignesHtml.push(`<div class="r"><span class="ln">${i + 1}</span><span class="cd">${colorerLigne(brut)}</span><i>${note ? `// ${echapper(note)}` : ""}</i></div>`);
   }
-  return `<figure class="code${corps.length > 26 ? " long" : ""}"><figcaption><b>${echapper(src)}</b> <span>lignes ${debut + 1}–${fin + 1}</span>${titre ? ` · ${echapper(titre)}` : ""}</figcaption><pre>${corps.join("\n")}</pre></figure>`;
+  if (k < notes.length) throw new Error(`Explication non utilisée dans ${cle} : « ${notes[k][0]} » (ligne absente ou hors ordre)`);
+  return `<figure class="code${lignesHtml.length > 22 ? " long" : ""}"><figcaption><b>${echapper(src)}</b> <span>lignes ${debut + 1}–${fin + 1}</span>${titre ? ` · ${echapper(titre)}` : ""}</figcaption><div class="cl">${lignesHtml.join("")}</div></figure>`;
 }
 
 function decoder(v) {
@@ -144,9 +160,17 @@ async function lancer() {
   throw new Error("Aucun navigateur Edge/Chrome trouvé.");
 }
 
+// Vérification rapide des explications, sans produire de PDF : node docs/generer.mjs --sans-pdf
+if (process.argv.includes("--sans-pdf")) {
+  for (const doc of DOCUMENTS) traiterExtraits(doc.sources.map((f) => fs.readFileSync(path.join(ici, "src", f), "utf8")).join("\n"));
+  console.log(`${manquants.length} ligne(s) de code sans explication :`);
+  manquants.forEach((m) => console.log("  " + m));
+  process.exit(0);
+}
+
 const navigateur = await lancer();
 try {
-  const filtre = process.argv[2]; // ex. : node docs/generer.mjs cahier
+  const filtre = process.argv.find((a, i) => i > 1 && !a.startsWith("--")); // ex. : node docs/generer.mjs cahier
   for (const doc of DOCUMENTS) {
     if (filtre && !doc.sortie.toLowerCase().startsWith(filtre.toLowerCase())) continue;
     const brut = marquerTableaux(traiterExtraits(doc.sources.map((f) => fs.readFileSync(path.join(ici, "src", f), "utf8")).join("\n")));
@@ -170,6 +194,11 @@ try {
     console.log(`${doc.sortie} : ${total} pages (${plan.length} chapitres)`);
   }
 } finally {
+  if (manquants.length) {
+    console.log(`
+${manquants.length} ligne(s) de code sans explication :`);
+    manquants.forEach((m) => console.log("  " + m));
+  }
   await navigateur.close();
-  fs.rmSync(dossierTmp, { recursive: true, force: true });
+  if (!process.env.KEEP) fs.rmSync(dossierTmp, { recursive: true, force: true });
 }

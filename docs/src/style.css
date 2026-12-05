@@ -64,7 +64,7 @@ figure.code .k { color: #6a3fa8; font-weight: bold; }
 figure.code .n { color: #1f6f8b; }
 figure.code .elide { color: #b3adc8; }
 code { font: 8.6pt Consolas, "Cascadia Mono", monospace; background: var(--primary-soft); padding: 0.05em 0.35em; border-radius: 3px; color: #40306f; }
-pre.plain { font: 7.8pt/1.4 Consolas, "Cascadia Mono", monospace; background: #faf9fd; border: 1px solid var(--line); padding: 2.5mm 3.5mm; border-radius: 3px; white-space: pre; break-inside: avoid; margin: 0.4em 0 0.8em; }
+pre.plain { font: 7.8pt/1.4 Consolas, "Cascadia Mono", monospace; background: #faf9fd; border: 1px solid var(--line); padding: 2.5mm 3.5mm; border-radius: 3px; white-space: pre-wrap; word-break: break-word; break-inside: avoid; margin: 0.4em 0 0.8em; }
 
 /* Tableaux */
 table.t { width: 100%; border-collapse: collapse; margin: 0.4em 0 0.9em; font-size: 8.8pt; break-inside: auto; }
@@ -94,3 +94,11 @@ figure.schema figcaption { font-size: 8.5pt; color: var(--muted); margin-top: 1m
 table.t.court { break-inside: avoid; }
 figure.code.long { break-inside: auto; }
 figure.code.long figcaption { break-after: avoid; }
+
+/* Extraits annotés : colonne code + colonne explication (// …) */
+figure.code .cl { padding: 1.2mm 2mm; font: 7pt/1.4 Consolas, "Cascadia Mono", "Courier New", monospace; color: #2b2740; }
+figure.code .r { display: grid; grid-template-columns: 2.1em minmax(0, 1fr) 41%; column-gap: 2.2mm; break-inside: avoid; padding: 0.15mm 0; border-bottom: 1px solid #f0edf7; }
+figure.code .r.vide { height: 1.1mm; border: 0; }
+figure.code .r .ln { width: auto; margin: 0; }
+figure.code .r .cd { white-space: pre-wrap; word-break: break-word; }
+figure.code .r i { font: italic 7pt/1.35 Nunito, sans-serif; color: #2f7a4d; }

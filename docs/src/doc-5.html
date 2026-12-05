@@ -61,10 +61,14 @@
 
 <h2 id="c8-postman">8.3 Collection Postman</h2>
 <p>La collection <code>backend/postman/Carnet-de-lecture.postman_collection.json</code> contient <strong>78 requêtes</strong> et <strong>121 vérifications</strong>, en dix dossiers (santé, authentification, livres, citations, clubs, objectif, historique, compte, administration, nettoyage). Elle s'utilise avec l'environnement fourni (variable <code>baseUrl</code>). Le jeton reçu à la connexion est enregistré automatiquement et réutilisé par les requêtes suivantes grâce à ce petit script, attaché à la requête « Connexion » :</p>
-<pre class="plain">pm.test("Statut 200", () =&gt; pm.response.to.have.status(200));
+<pre class="plain">// vérifie que le serveur répond 200 (connexion réussie)
+pm.test("Statut 200", () =&gt; pm.response.to.have.status(200));
+// lit le corps de la réponse au format JSON
 const json = pm.response.json();
+// vérifie qu'un jeton (texte) a bien été renvoyé
 pm.test("Token JWT reçu", () =&gt; pm.expect(json.token).to.be.a("string"));
-pm.collectionVariables.set("token", json.token);   // réutilisé : Authorization: Bearer {{token}}</pre>
+// le garde pour les requêtes suivantes : Authorization: Bearer {{token}}
+pm.collectionVariables.set("token", json.token);</pre>
 <p>La collection a été exécutée de bout en bout avec Newman (l'exécuteur en ligne de commande de Postman) contre l'API démarrée.</p>
 
 <h2 id="c8-lancer">8.4 Lancer les tests</h2>
