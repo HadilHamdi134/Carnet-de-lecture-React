@@ -298,7 +298,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Renvoie un JWT valable 1 h, enregistré dans la variable {{token}}."
+            "description": "Renvoie un JWT valable 7 jours, enregistré dans la variable {{token}}."
           },
           "event": [
             {
