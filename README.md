@@ -58,7 +58,7 @@ Base : `http://localhost:5000/api`. Sauf mention contraire, toutes les routes de
 |---|---|---|
 | GET | `/health` | Vérifier que l'API répond (public) |
 | POST | `/auth/register` | Inscription : `nom`, `email`, `motDePasse` (8 caractères min.) → `{ token, user }`. 409 si l'e-mail existe (public) |
-| POST | `/auth/login` | Connexion → `{ token, user }` (JWT valable 1 h) (public) |
+| POST | `/auth/login` | Connexion → `{ token, user }` (JWT valable 7 jours) (public) |
 | GET | `/auth/me` | Profil du compte connecté (avec son `role`) |
 | PUT | `/auth/me` | Modifier mon `nom` ; changer de mot de passe : `motDePasse` + `ancienMotDePasse` |
 | DELETE | `/auth/me` | Supprimer mon compte et toutes mes données : `{ motDePasse }` |
@@ -128,7 +128,7 @@ npm run test:e2e      # navigateur uniquement (Playwright, environ 2 min)
 | Hooks personnalisés | `useLocalStorage`, `useToggle`, `useReadingData`, `useDailyReminder` |
 | React Router | `App.jsx` (routes imbriquées, `Outlet`, `NavLink`, `useParams`, `useNavigate`, `Navigate`, route `*`), `ProtectedRoute` |
 | Hachage du mot de passe | Front : `utils/security.js` (PBKDF2 + sel, Web Crypto). Back : `routes/auth.js` (bcrypt, coût 10) |
-| JWT | `backend/src/routes/auth.js` (signature, 1 h), `middleware/auth.js` (vérification) |
+| JWT | `backend/src/routes/auth.js` (signature, 7 jours), `middleware/auth.js` (vérification) |
 | Node / Express / Mongoose | `backend/src` (`app.js` / `server.js`, modèles, routes, gestionnaire d'erreurs central, helmet, cors, limite de tentatives) |
 | 3D | `components/Etagere3D.jsx` (@react-three/fiber + drei) |
 | Carte image d'une citation | `utils/quoteCard.js` (Canvas : téléchargement / partage) |
@@ -186,7 +186,7 @@ Le design suit la maquette « Accueil & Étagère » : palette lavande / pêche 
 
 ## Architecture des données
 
-- `frontend/src/services/api.js` : `fetch` + en-tête `Authorization: Bearer <JWT>`, conversion `_id` ↔ `id`, déconnexion automatique sur 401 (token expiré après 1 h).
+- `frontend/src/services/api.js` : `fetch` + en-tête `Authorization: Bearer <JWT>`, conversion `_id` ↔ `id`, déconnexion automatique sur 401 (token expiré après 7 jours).
 - `context/AuthContext.jsx` : deux fournisseurs (local / API) qui exposent la même interface.
 - `context/libraryActions.js` : actions locales (synchrones) ou API (appel serveur puis `dispatch` de la réponse). Le reducer est le même dans les deux modes.
 - En mode API, tout vient du serveur : livres, citations, clubs, objectif annuel et rappel quotidien (la modification de l'objectif est regroupée en un seul appel 500 ms après la dernière frappe). Seule la date du dernier rappel affiché reste propre à l'appareil.
@@ -196,7 +196,7 @@ Le design suit la maquette « Accueil & Étagère » : palette lavande / pêche 
 ## Sécurité
 
 - Mots de passe : bcrypt côté serveur (jamais renvoyés, `select: false`), minimum 8 caractères.
-- JWT : payload réduit à l'id, expiration 1 h, secret de 32 caractères minimum exigé au démarrage. Le rôle n'est jamais lu dans le token mais en base ; l'inscription ignore tout champ `role`.
+- JWT : payload réduit à l'id, expiration 7 jours par défaut (variable `JWT_EXPIRES_IN`), secret de 32 caractères minimum exigé au démarrage. Le rôle n'est jamais lu dans le token mais en base ; l'inscription ignore tout champ `role`.
 - Historique : chaque création, modification, suppression, connexion et inscription est journalisée ; la suppression d'un compte par un administrateur est tracée à son nom.
 - `helmet`, CORS limité à `CORS_ORIGIN`, corps JSON limité à 10 ko, listes blanches de champs (pas de *mass assignment*), isolation stricte par propriétaire sur livres et citations, limite de tentatives sur login/register.
 - Ne committez jamais `.env` (déjà dans `.gitignore`) ; seuls les fichiers `.env.example` sont versionnés.

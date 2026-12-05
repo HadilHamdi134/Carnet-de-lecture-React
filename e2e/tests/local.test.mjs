@@ -178,6 +178,23 @@ test("mobile : pas de défilement horizontal, barre d'onglets visible", async ()
   assert.equal(await page.locator(".tabbar").isVisible(), true);
 });
 
+test("session : encore ouverte après 6 jours, déconnexion automatique après 7 jours", async () => {
+  const autre = await nouvellePage(navigateur);
+  await inscrire(autre, url, { nom: "Session", email: "session@test.tn" });
+  const jours = (n) => Date.now() - n * 24 * 3600 * 1000;
+
+  await autre.evaluate((t) => localStorage.setItem("carnet:session-debut", String(t)), jours(6));
+  await autre.reload();
+  await autre.waitForSelector("h1");
+  assert.ok(!/\/(connexion|bienvenue)$/.test(autre.url()), "session toujours valable à 6 jours");
+
+  await autre.evaluate((t) => localStorage.setItem("carnet:session-debut", String(t)), jours(8));
+  await autre.reload();
+  await autre.waitForURL(/\/(connexion|bienvenue)$/, { timeout: 10000 });
+  assert.equal(await autre.evaluate(() => localStorage.getItem("carnet:session")), "null");
+  assert.deepEqual(autre.erreurs, []);
+});
+
 test("page inconnue -> 404, route protégée sans session -> /connexion, aucune erreur JavaScript", async () => {
   await page.setViewportSize({ width: 1200, height: 900 });
   await page.goto(`${url}/n-importe-quoi`);

@@ -10,10 +10,10 @@ before(async () => {
 });
 after(() => api.arreter());
 
-test("inscription : renvoie un JWT dont le payload ne contient que l'id, valable 1 h", () => {
+test("inscription : renvoie un JWT dont le payload ne contient que l'id, valable 7 jours par défaut", () => {
   const payload = jwt.verify(lectrice.token, process.env.JWT_SECRET);
   assert.deepEqual(Object.keys(payload).sort(), ["exp", "iat", "id"]);
-  assert.equal(payload.exp - payload.iat, 3600);
+  assert.equal(payload.exp - payload.iat, 7 * 24 * 3600);
   assert.equal(payload.id, lectrice.user.id);
 });
 

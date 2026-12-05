@@ -1,7 +1,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { demarrer } from "./helpers.js";
-import { verifierConfig } from "../src/config/env.js";
+import { dureeSession, verifierConfig } from "../src/config/env.js";
 
 let api;
 before(async () => (api = await demarrer()));
@@ -14,6 +14,14 @@ test("verifierConfig refuse un JWT_SECRET court, absent ou d'exemple", () => {
   assert.match(verifierConfig({ ...ok, JWT_SECRET: undefined })[0], /obligatoire/);
   assert.match(verifierConfig({ ...ok, JWT_SECRET: "remplacez-moi-par-une-longue-chaine-aleatoire" })[0], /exemple/);
   assert.match(verifierConfig({ JWT_SECRET: ok.JWT_SECRET })[0], /MONGO_URI/);
+});
+
+test("durée de session : 7 jours par défaut, modifiable avec JWT_EXPIRES_IN, valeur invalide refusée", () => {
+  const ok = { MONGO_URI: "mongodb://x/y", JWT_SECRET: "a".repeat(40) };
+  assert.equal(dureeSession(ok), "7d");
+  assert.equal(dureeSession({ ...ok, JWT_EXPIRES_IN: "12h" }), "12h");
+  assert.deepEqual(verifierConfig({ ...ok, JWT_EXPIRES_IN: "12h" }), []);
+  assert.match(verifierConfig({ ...ok, JWT_EXPIRES_IN: "une semaine" })[0], /JWT_EXPIRES_IN/);
 });
 
 test("inscription : e-mail déjà pris -> 409 (casse et espaces ignorés)", async () => {

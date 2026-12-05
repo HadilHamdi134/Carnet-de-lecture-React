@@ -2,10 +2,11 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 import { journaliser } from "../services/historique.js";
+import { dureeSession } from "../config/env.js";
 import { nombreAdmins, supprimerCompte } from "../services/comptes.js";
 
 // Le payload du JWT ne contient que l'id (jamais le mot de passe ni le rôle)
-const signer = (user) => jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: "1h" });
+const signer = (user) => jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: dureeSession() });
 export const vueUser = (u) => ({ id: u._id, nom: u.nom, email: u.email, role: u.role, createdAt: u.createdAt });
 
 const MDP_COURT = { message: "Le mot de passe doit contenir au moins 8 caractères." };

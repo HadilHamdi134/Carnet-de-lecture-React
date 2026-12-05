@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { useLocalStorage } from "../hooks/useLocalStorage";
 import { genererSel, hacherMotDePasse, verifierMotDePasse } from "../utils/security";
 import { uid } from "../utils/helpers";
+import { SESSION_MS } from "../utils/constants";
 import { api, getToken, modeApi, setToken, setUnauthorizedHandler } from "../services/api";
 
 // Les deux fournisseurs exposent la même forme : { user, loading, register, login, logout }
@@ -11,11 +12,24 @@ const AuthContext = createContext(null);
 function LocalAuthProvider({ children }) {
   const [users, setUsers] = useLocalStorage("carnet:users", []);
   const [sessionId, setSessionId] = useLocalStorage("carnet:session", null);
+  // Date d'ouverture de la session : au bout de 7 jours, déconnexion automatique
+  const [debut, setDebut] = useLocalStorage("carnet:session-debut", null);
+  const expiree = Boolean(sessionId) && debut !== null && Date.now() - debut > SESSION_MS;
+
+  useEffect(() => {
+    if (expiree) {
+      setSessionId(null);
+      setDebut(null);
+    } else if (sessionId && debut === null) {
+      setDebut(Date.now()); // session ouverte avant l'ajout de cette règle
+    }
+  }, [expiree, sessionId, debut, setSessionId, setDebut]);
 
   const user = useMemo(() => {
+    if (expiree) return null;
     const u = users.find((x) => x.id === sessionId);
     return u ? { id: u.id, nom: u.nom, email: u.email, role: "user" } : null;
-  }, [users, sessionId]);
+  }, [users, sessionId, expiree]);
 
   const register = useCallback(
     async ({ nom, email, motDePasse }) => {
@@ -28,8 +42,9 @@ function LocalAuthProvider({ children }) {
       const nouveau = { id: uid(), nom: nom.trim(), email: emailNorm, sel, hash };
       setUsers((prev) => [...prev, nouveau]);
       setSessionId(nouveau.id);
+      setDebut(Date.now());
     },
-    [users, setUsers, setSessionId],
+    [users, setUsers, setSessionId, setDebut],
   );
 
   const login = useCallback(
@@ -40,11 +55,15 @@ function LocalAuthProvider({ children }) {
         throw new Error("E-mail ou mot de passe incorrect.");
       }
       setSessionId(u.id);
+      setDebut(Date.now());
     },
-    [users, setSessionId],
+    [users, setSessionId, setDebut],
   );
 
-  const logout = useCallback(() => setSessionId(null), [setSessionId]);
+  const logout = useCallback(() => {
+    setSessionId(null);
+    setDebut(null);
+  }, [setSessionId, setDebut]);
 
   const value = useMemo(
     () => ({ user, loading: false, register, login, logout }),

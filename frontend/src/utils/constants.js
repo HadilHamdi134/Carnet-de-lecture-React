@@ -40,3 +40,7 @@ export const THEMES = [
 ];
 
 export const couleurGenre = (genre) => GENRES[genre] ?? GENRES.Autre;
+
+// Durée d'une session : au-delà, l'utilisateur est déconnecté automatiquement
+export const SESSION_JOURS = 7;
+export const SESSION_MS = SESSION_JOURS * 24 * 3600 * 1000;
