@@ -215,7 +215,6 @@ button.star { cursor: pointer; }
 .bars .progress { margin: 0; }
 .bar-value { text-align: right; color: var(--muted); }
 
-.word-cloud { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; align-items: baseline; font-family: var(--font-title); color: var(--primary); }
 .quote-preview { margin: 0.8rem 0; padding: 1.5rem; background: var(--peach); border-radius: var(--radius); text-align: center; }
 .quote-preview blockquote { margin: 0 0 0.6rem; font-family: var(--font-title); font-size: 1.25rem; }
 .quote-preview figcaption { color: var(--peach-ink); font-weight: 700; }

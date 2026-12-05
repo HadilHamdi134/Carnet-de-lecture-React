@@ -17,7 +17,6 @@ export default function Portrait() {
 
   const carte = candidates[Math.min(choix, candidates.length - 1)];
   const maxTheme = portrait.themes[0]?.nombre ?? 1;
-  const maxMot = portrait.mots[0]?.nombre ?? 1;
 
   const partager = async () => {
     try {
@@ -86,21 +85,6 @@ export default function Portrait() {
           )}
         </section>
       </div>
-
-      <section className="card">
-        <h2>Mots favoris</h2>
-        {portrait.mots.length === 0 ? (
-          <p className="muted">Vos citations révéleront vos mots préférés.</p>
-        ) : (
-          <p className="word-cloud">
-            {portrait.mots.map(({ mot, nombre }) => (
-              <span key={mot} style={{ fontSize: `${1 + (nombre / maxMot) * 1.4}rem`, opacity: 0.6 + (nombre / maxMot) * 0.4 }}>
-                {mot}
-              </span>
-            ))}
-          </p>
-        )}
-      </section>
 
       <section className="card">
         <h2>Carte de ma citation favorite</h2>

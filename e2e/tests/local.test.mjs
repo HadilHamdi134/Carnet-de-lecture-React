@@ -22,6 +22,7 @@ after(async () => {
 test("page de présentation : hero, aperçus et bouton « Commencer mon carnet »", async () => {
   await page.goto(url);
   await page.waitForURL(`${url}/bienvenue`);
+  await page.waitForSelector(".phone");
   assert.equal(await page.locator(".phone").count(), 2);
   assert.match(await texte("h1"), /Carnet\s+de lecture/);
   await page.click("text=Commencer mon carnet");
@@ -156,7 +157,6 @@ test("portrait : classements et téléchargement de la carte-image", async () =>
   const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 8000 }), page.click('button:has-text("Télécharger")')]);
   assert.equal(dl.suggestedFilename(), "citation.png");
   assert.ok((await page.locator(".ranking li").count()) >= 3);
-  assert.ok((await page.locator(".word-cloud span").count()) >= 3);
 });
 
 test("suppression d'un livre", async () => {

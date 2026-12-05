@@ -1,14 +1,4 @@
-const MOTS_VIDES = new Set(
-  (
-    "le la les un une des du de d l et ou mais donc or ni car que qui quoi dont où ne pas plus " +
-    "à au aux en dans sur sous par pour avec sans ce cet cette ces se sa son ses leur leurs " +
-    "il elle ils elles on nous vous je tu me te lui y est sont était être a ont avait avoir " +
-    "fait faire fut sera très tout tous toute toutes comme si aussi cela ça c qu n s m t j " +
-    "mon ma mes ton ta tes notre nos votre vos bien mal même peu trop quand alors après avant"
-  ).split(/\s+/),
-);
-
-// Portrait du lecteur : thèmes récurrents, auteurs favoris, mots favoris.
+// Portrait du lecteur : thèmes récurrents et auteurs favoris.
 // Citations pouvant servir de « citation préférée » : favorites d'abord,
 // puis la citation favorite saisie sur chaque livre.
 export function citationsCandidates(livres, citations) {
@@ -48,23 +38,6 @@ export function calculerPortrait(livres, citations) {
     .sort((a, b) => b.score - a.score)
     .slice(0, 5);
 
-  // Mots favoris : fréquence dans les citations enregistrées
-  const compteur = {};
-  citations.forEach((c) => {
-    c.texte
-      .toLowerCase()
-      .replace(/[’']/g, " ")
-      .split(/[^a-zàâäçéèêëîïôöùûüÿœæ-]+/i)
-      .filter((m) => m.length > 3 && !MOTS_VIDES.has(m))
-      .forEach((m) => {
-        compteur[m] = (compteur[m] || 0) + 1;
-      });
-  });
-  const mots = Object.entries(compteur)
-    .map(([mot, nombre]) => ({ mot, nombre }))
-    .sort((a, b) => b.nombre - a.nombre || a.mot.localeCompare(b.mot))
-    .slice(0, 12);
-
   // Titre de lecteur selon le thème dominant
   const TITRES = {
     Amour: "Le Romantique",
@@ -80,5 +53,5 @@ export function calculerPortrait(livres, citations) {
   };
   const titre = themes[0] ? (TITRES[themes[0].theme] ?? "Le Curieux") : "Lecteur en devenir";
 
-  return { themes, auteurs, mots, titre };
+  return { themes, auteurs, titre };
 }
