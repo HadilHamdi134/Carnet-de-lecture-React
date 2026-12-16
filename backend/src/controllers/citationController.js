@@ -1,9 +1,14 @@
 import Citation from "../models/Citation.js";
+import Livre from "../models/Livre.js";
 import { journaliser } from "../services/historique.js";
 
 const CHAMPS = ["texte", "auteur", "theme", "livre", "partagee", "favorite"];
 const extraire = (body) => Object.fromEntries(CHAMPS.filter((k) => k in body).map((k) => [k, body[k]]));
 const apercu = (texte) => (texte.length > 60 ? `${texte.slice(0, 57)}…` : texte);
+
+// Une citation ne peut être liée qu'à un livre du lecteur lui-même
+const livreEtranger = async (req) => Boolean(req.body.livre) && !(await Livre.exists({ _id: req.body.livre, owner: req.userId }));
+const livreIntrouvable = (res) => res.status(404).json({ message: "Livre introuvable" });
 
 // Citations partagées par la communauté (lecture publique, sans identité de l'auteur)
 export async function communaute(_req, res) {
@@ -23,12 +28,14 @@ export async function lire(req, res) {
 }
 
 export async function creer(req, res) {
+  if (await livreEtranger(req)) return livreIntrouvable(res);
   const citation = await Citation.create({ ...extraire(req.body), owner: req.userId });
   await journaliser(req.userId, "creation", "citation", { id: citation._id, libelle: apercu(citation.texte), detail: citation.partagee ? "partagée" : "" });
   res.status(201).json(citation);
 }
 
 export async function modifier(req, res) {
+  if (await livreEtranger(req)) return livreIntrouvable(res);
   const citation = await Citation.findOneAndUpdate(
     { _id: req.params.id, owner: req.userId },
     extraire(req.body),

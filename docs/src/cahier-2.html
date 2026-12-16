@@ -11,7 +11,7 @@
   <tr><td>ENF-6</td><td>Accessibilité</td><td>Rôles et libellés ARIA sur les barres de progression, étoiles, messages d'état ; champs étiquetés</td><td><code>role="progressbar"</code>, <code>aria-label</code>, <code>role="status"</code></td></tr>
   <tr><td>ENF-7</td><td>Portabilité</td><td>Fonctionne hors connexion Internet (polices embarquées) ; Node.js 22 ; mode local sans serveur</td><td><code>@fontsource</code>, double mode local / API</td></tr>
   <tr><td>ENF-8</td><td>Maintenabilité</td><td>Code organisé en couches (modèles, contrôleurs, routes, middlewares, services) ; logique réutilisable en hooks ; fonctions de calcul pures</td><td>Architecture MVC, hooks personnalisés, <code>utils/</code></td></tr>
-  <tr><td>ENF-9</td><td>Testabilité</td><td>Chaque fonctionnalité vérifiée automatiquement, sans toucher aux données réelles</td><td>74 tests d'API, 38 tests navigateur, collection Postman ; base MongoDB temporaire</td></tr>
+  <tr><td>ENF-9</td><td>Testabilité</td><td>Chaque fonctionnalité vérifiée automatiquement, sans toucher aux données réelles</td><td>75 tests d'API, 38 tests navigateur, collection Postman ; base MongoDB temporaire</td></tr>
   <tr><td>ENF-10</td><td>Langue</td><td>Interface et messages d'erreur en français</td><td>Textes de l'interface et de l'API</td></tr>
   <tr><td>ENF-11</td><td>Compatibilité</td><td>Navigateurs récents (Edge, Chrome, Firefox, Safari) ; l'étagère 3D nécessite WebGL</td><td>Testé avec Edge</td></tr>
 </table>
@@ -88,7 +88,7 @@
 <p>Le projet est accepté lorsque l'ensemble des vérifications automatiques passent et que les exigences essentielles sont réalisées. Les vérifications s'exécutent avec <code>npm test</code> depuis la racine du projet.</p>
 <table class="t">
   <tr><th>Niveau de test</th><th>Nombre</th><th>Résultat</th><th>Couvre</th></tr>
-  <tr><td>API (node:test, base MongoDB temporaire)</td><td>74</td><td class="ok">74 réussis</td><td>Authentification, sécurité, limite de tentatives, livres, citations, clubs, objectif, profil, historique, rôles et administration, seed</td></tr>
+  <tr><td>API (node:test, base MongoDB temporaire)</td><td>75</td><td class="ok">75 réussis</td><td>Authentification, sécurité, limite de tentatives, livres, citations, clubs, objectif, profil, historique, rôles et administration, seed</td></tr>
   <tr><td>Navigateur (Playwright, Edge)</td><td>38</td><td class="ok">38 réussis</td><td>Parcours complets en mode local et en mode API, clubs à deux comptes, rôles lecteur et administrateur, mobile, polices, 3D, session de 7 jours</td></tr>
   <tr><td>Postman (Newman)</td><td>78 requêtes, 121 vérifications</td><td class="ok">exécutée</td><td>Toutes les routes, avec jeton enregistré automatiquement</td></tr>
 </table>

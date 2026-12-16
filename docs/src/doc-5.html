@@ -26,7 +26,7 @@
 
 <section class="chap" id="c8">
 <h1 id="h-c8">8. Tests et validation</h1>
-<p>Trois niveaux de tests couvrent l'application. Tous se lancent depuis la racine du projet avec <code>npm test</code> (API puis navigateur). Dernier résultat sur le code livré : <strong>74 tests d'API réussis sur 74</strong> et <strong>38 tests navigateur réussis sur 38</strong>.</p>
+<p>Trois niveaux de tests couvrent l'application. Tous se lancent depuis la racine du projet avec <code>npm test</code> (API puis navigateur). Dernier résultat sur le code livré : <strong>75 tests d'API réussis sur 75</strong> et <strong>38 tests navigateur réussis sur 38</strong>.</p>
 
 <h2 id="c8-api">8.1 Tests de l'API (node:test)</h2>
 <p>Chaque fichier démarre la vraie application Express sur un port libre, avec une <strong>base MongoDB temporaire</strong> créée au début et supprimée à la fin : les données réelles ne sont jamais touchées. Les tests appellent l'API par HTTP, exactement comme le fait le frontend.</p>
@@ -36,7 +36,7 @@
   <tr><td><code>securite.test.js</code></td><td>6</td><td>Configuration, durée de session, 409 sur e-mail pris, mot de passe jamais renvoyé, en-têtes helmet</td></tr>
   <tr><td><code>ratelimit.test.js</code></td><td>2</td><td>Blocage (429) après les tentatives autorisées, compteurs séparés</td></tr>
   <tr><td><code>livres.test.js</code></td><td>10</td><td>CRUD, validations, cohérence statut/pages, isolation, mass assignment</td></tr>
-  <tr><td><code>citations.test.js</code></td><td>7</td><td>CRUD, communauté sans identité, isolation</td></tr>
+  <tr><td><code>citations.test.js</code></td><td>8</td><td>CRUD, communauté sans identité, isolation, livre lié</td></tr>
   <tr><td><code>clubs.test.js</code></td><td>12</td><td>Création, droits (membre / créateur), rejoindre sans doublon, calendrier, livre du mois</td></tr>
   <tr><td><code>objectif-profil.test.js</code></td><td>7</td><td>Objectif, profil, changement de mot de passe, suppression de compte</td></tr>
   <tr><td><code>historique.test.js</code></td><td>8</td><td>Journalisation de chaque action, filtres, pagination, isolation</td></tr>

@@ -73,3 +73,11 @@ test("les routes privées exigent un token ; /communaute n'en exige pas", async 
   assert.equal((await api.req("POST", "/citations", { body: { texte: "x" } })).status, 401);
   assert.equal((await api.req("GET", "/citations/communaute")).status, 200);
 });
+
+test("liaison à un livre : seulement un livre à soi (404 sinon)", async () => {
+  const livre = (await api.req("POST", "/livres", { token: alice.token, body: { titre: "Dune", auteur: "Herbert", totalPages: 600 } })).body;
+  assert.equal((await creer(alice.token, { texte: "Mon livre", livre: livre._id })).status, 201);
+  assert.equal((await creer(bob.token, { texte: "Pas mon livre", livre: livre._id })).status, 404);
+  const c = (await creer(bob.token, { texte: "Sans livre", livre: null })).body;
+  assert.equal((await api.req("PUT", `/citations/${c._id}`, { token: bob.token, body: { livre: livre._id } })).status, 404);
+});

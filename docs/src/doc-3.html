@@ -89,13 +89,15 @@
 <h3>Backend</h3>
 <p>La route <code>GET /api/citations/communaute</code> est <strong>publique</strong> (déclarée avant <code>router.use(auth)</code>) et ne renvoie que le texte, l'auteur et le thème des citations partagées : l'identité de leur propriétaire n'est jamais exposée.</p>
 <extrait src="backend/src/controllers/citationController.js" from="// Citations partagées" n="4" titre="citations de la communauté"/>
-<extrait src="backend/src/controllers/citationController.js" from="export async function creer" n="5" titre="création d'une citation"/>
+<p>Une citation ne peut être liée qu'à un livre du lecteur lui-même : sinon l'API répond 404, à la création comme à la modification.</p>
+<extrait src="backend/src/controllers/citationController.js" from="// Une citation ne peut" n="3" titre="contrôle du livre lié"/>
+<extrait src="backend/src/controllers/citationController.js" from="export async function creer" n="6" titre="création d'une citation"/>
 <h3>Frontend</h3>
 <p>Le classement regroupe les citations avec <code>reduce</code> : la clé du groupe dépend du classement choisi. L'opérateur <code>??=</code> crée le tableau du groupe au premier élément.</p>
 <extrait src="frontend/src/pages/Citations.jsx" from="// Regroupement des citations" to="}, [citations, livres, classement, theme, recherche]);" titre="regroupement par livre, auteur ou thème"/>
 <p>Marquer « favorite » ou « partagée » est une bascule générique : le serveur est mis à jour d'abord, puis l'état local.</p>
 <extrait src="frontend/src/context/libraryActions.js" from="const basculer" n="8" titre="bascule favorite / partagée (mode API)"/>
-<p><strong>Vérifié par :</strong> <code>citations.test.js</code> (7 tests : communauté sans identité, isolation, validation) et le test navigateur « citations : classement par auteur, favorite, filtre par thème ».</p>
+<p><strong>Vérifié par :</strong> <code>citations.test.js</code> (8 tests : communauté sans identité, isolation, validation, livre lié) et le test navigateur « citations : classement par auteur, favorite, filtre par thème ».</p>
 
 <h2 id="f-defi">4.6 Défi annuel, badges et rappel quotidien</h2>
 <p><strong>Côté utilisateur.</strong> Le lecteur fixe un objectif (livres à lire cette année), voit sa progression, débloque des <strong>badges</strong> (onze au total) et peut activer un <strong>rappel quotidien</strong> à l'heure de son choix.</p>

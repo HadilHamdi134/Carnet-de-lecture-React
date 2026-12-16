@@ -100,8 +100,14 @@ export default {
     ["res.json(await Citation.find({ partagee: true })", "Citations partagées, sans l'auteur, récentes d'abord (100 max)"],
   ],
 
+  "backend/src/controllers/citationController.js|// Une citation ne peut": [
+    ["const livreEtranger", "Vrai si un livre est indiqué et qu'il n'est pas à ce lecteur"],
+    ["const livreIntrouvable", "Réponse 404, la même que pour un livre inexistant"],
+  ],
+
   "backend/src/controllers/citationController.js|export async function creer": [
     ["export async function creer", "Contrôleur de création d'une citation"],
+    ["if (await livreEtranger(req))", "Refuse (404) un livre lié qui n'appartient pas au lecteur"],
     ["const citation = await Citation.create", "Crée la citation avec les champs autorisés, liée au lecteur"],
     ["await journaliser(req.userId, \"creation\"", "Ajoute une trace « création » avec un aperçu du texte"],
     ["res.status(201).json(citation)", "Répond 201 (créé) avec la citation enregistrée"],

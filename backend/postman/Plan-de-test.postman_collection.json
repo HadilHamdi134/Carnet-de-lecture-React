@@ -1,0 +1,2502 @@
+{
+  "info": {
+    "name": "Carnet de lecture — Plan de test",
+    "description": "Les tests du plan de test (A1 à R10), à exécuter dans l'ordre avec l'environnement « Carnet de lecture (local) », sur une base contenant le seed et sans les comptes test1, test2, test3.\n\nA10 : relancer l'API avec AUTH_RATE_MAX=10 et lancer ce dossier avec 11 itérations. Pour les autres dossiers : AUTH_RATE_MAX=100.\nAvant « 5b. Promotion » : dans backend/, npm run promouvoir -- test1@carnet.fr.\nA12 (secret JWT faible) et M1–M12 (MongoDB) se vérifient hors de Postman.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Authentification (A1–A9, A11)",
+      "item": [
+        {
+          "name": "A1 · Inscription valide (test1)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Testeur 1\",\n  \"email\": \"test1@carnet.fr\",\n  \"motDePasse\": \"MotDePasse1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 201\", () => pm.expect([201]).to.include(pm.response.code));",
+                  "pm.test(\"token, rôle user, aucun mot de passe renvoyé\", () => {",
+                  "  const r = pm.response.json();",
+                  "  pm.expect(r.token).to.be.a('string');",
+                  "  pm.expect(r.user.role).to.eql('user');",
+                  "  pm.expect(pm.response.text()).to.not.match(/password|motDePasse|\\$2[aby]\\$/);",
+                  "});",
+                  "pm.environment.set(\"tokenTest1\", pm.response.json().token);",
+                  "pm.environment.set(\"test1Id\", pm.response.json().user.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A1 · Inscription valide (test2)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Testeur 2\",\n  \"email\": \"test2@carnet.fr\",\n  \"motDePasse\": \"MotDePasse2\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 201\", () => pm.expect([201]).to.include(pm.response.code));",
+                  "pm.test(\"token, rôle user, aucun mot de passe renvoyé\", () => {",
+                  "  const r = pm.response.json();",
+                  "  pm.expect(r.token).to.be.a('string');",
+                  "  pm.expect(r.user.role).to.eql('user');",
+                  "  pm.expect(pm.response.text()).to.not.match(/password|motDePasse|\\$2[aby]\\$/);",
+                  "});",
+                  "pm.environment.set(\"tokenTest2\", pm.response.json().token);",
+                  "pm.environment.set(\"test2Id\", pm.response.json().user.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A2 · E-mail déjà pris (majuscules)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Doublon\",\n  \"email\": \"TEST1@carnet.fr\",\n  \"motDePasse\": \"MotDePasse1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 409\", () => pm.expect([409]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A3 · Connexion valide",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"test1@carnet.fr\",\n  \"motDePasse\": \"MotDePasse1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 200\", () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test(\"un token\", () => {",
+                  "  pm.expect(pm.response.json().token).to.be.a('string');",
+                  "});",
+                  "pm.environment.set(\"tokenTest1\", pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A4 · Mauvais mot de passe",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"test1@carnet.fr\",\n  \"motDePasse\": \"faux-mot-de-passe\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 401\", () => pm.expect([401]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A5 · Mot de passe trop court",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Court\",\n  \"email\": \"court@carnet.fr\",\n  \"motDePasse\": \"abc12\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 400\", () => pm.expect([400]).to.include(pm.response.code));",
+                  "pm.test(\"un message d'erreur\", () => {",
+                  "  pm.expect(pm.response.json().message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A6 · Champ manquant (email)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Sans Email\",\n  \"motDePasse\": \"MotDePasse1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 400\", () => pm.expect([400]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A7 · Profil connecté",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest1}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 200\", () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test(\"compte test1\", () => {",
+                  "  pm.expect(pm.response.json().user.email).to.eql('test1@carnet.fr');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A8 · Sans token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/auth/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 401\", () => pm.expect([401]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A9 · Faux token",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer abc123"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 401\", () => pm.expect([401]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A11 · Se déclarer admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Testeur 3\",\n  \"email\": \"test3@carnet.fr\",\n  \"motDePasse\": \"MotDePasse3\",\n  \"role\": \"admin\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 201\", () => pm.expect([201]).to.include(pm.response.code));",
+                  "pm.test(\"le rôle reste user\", () => {",
+                  "  pm.expect(pm.response.json().user.role).to.eql('user');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1bis. Limite de tentatives (A10)",
+      "item": [
+        {
+          "name": "A10 · Limite de tentatives (11 itérations)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"test1@carnet.fr\",\n  \"motDePasse\": \"faux-mot-de-passe\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 401 ou 429\", () => pm.expect([401,429]).to.include(pm.response.code));",
+                  "pm.test(\"429 à la 11e requête seulement\", () => {",
+                  "  pm.expect(pm.response.code).to.eql(pm.info.iteration < 10 ? 401 : 429);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2a. Livres (L1–L7)",
+      "item": [
+        {
+          "name": "L1 · Liste vide",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest1}}"
+              }
+            ],
+            "url": "{{baseUrl}}/livres"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 200\", () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test(\"liste vide\", () => {",
+                  "  pm.expect(pm.response.json()).to.be.an('array').that.is.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "L2 · Ajouter un livre",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest1}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/livres",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titre\": \"Les Trois Mousquetaires\",\n  \"auteur\": \"Alexandre Dumas\",\n  \"totalPages\": 300,\n  \"genre\": \"Roman\",\n  \"statut\": \"a-lire\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 201\", () => pm.expect([201]).to.include(pm.response.code));",
+                  "pm.test(\"un _id\", () => {",
+                  "  pm.expect(pm.response.json()._id).to.be.a('string');",
+                  "});",
+                  "pm.environment.set(\"livreId\", pm.response.json()._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "L3 · Champ obligatoire manquant",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest1}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/livres",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titre\": \"Sans pages\",\n  \"auteur\": \"X\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 400\", () => pm.expect([400]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "L4 · Lire un livre",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest1}}"
+              }
+            ],
+            "url": "{{baseUrl}}/livres/{{livreId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 200\", () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test(\"le même livre\", () => {",
+                  "  pm.expect(pm.response.json()._id).to.eql(pm.environment.get('livreId'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "L5 · Avancer la lecture",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest1}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/livres/{{livreId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"statut\": \"en-cours\",\n  \"pagesLues\": 120\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 200\", () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test(\"pagesLues = 120\", () => {",
+                  "  pm.expect(pm.response.json().pagesLues).to.eql(120);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "L6 · Terminer le livre",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest1}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/livres/{{livreId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"statut\": \"termine\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 200\", () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test(\"300 pages et date de fin\", () => {",
+                  "  pm.expect(pm.response.json().pagesLues).to.eql(300);",
+                  "  pm.expect(pm.response.json().dateFin).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "L7 · Noter le livre",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest1}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/livres/{{livreId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 200\", () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test(\"note = 4\", () => {",
+                  "  pm.expect(pm.response.json().note).to.eql(4);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2b. Livres (L8–L13)",
+      "item": [
+        {
+          "name": "L8 · Note hors limites",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest1}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/livres/{{livreId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": 9\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 400\", () => pm.expect([400]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "L9 · Statut inconnu",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest1}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/livres/{{livreId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"statut\": \"fini\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 400\", () => pm.expect([400]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "L10 · Id mal formé",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest1}}"
+              }
+            ],
+            "url": "{{baseUrl}}/livres/123"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 400 ou 404\", () => pm.expect([400,404]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "L11 · Isolation en lecture (test2)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest2}}"
+              }
+            ],
+            "url": "{{baseUrl}}/livres/{{livreId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 404 ou 403\", () => pm.expect([404,403]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "L12 · Isolation : modification par test2",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest2}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/livres/{{livreId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 404 ou 403\", () => pm.expect([404,403]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "L12 · Isolation : suppression par test2",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest2}}"
+              }
+            ],
+            "url": "{{baseUrl}}/livres/{{livreId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 404 ou 403\", () => pm.expect([404,403]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "L12 · Le livre reste intact",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest1}}"
+              }
+            ],
+            "url": "{{baseUrl}}/livres/{{livreId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 200\", () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test(\"note toujours 4\", () => {",
+                  "  pm.expect(pm.response.json().note).to.eql(4);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "L13 · Supprimer",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest1}}"
+              }
+            ],
+            "url": "{{baseUrl}}/livres/{{livreId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 200 ou 204\", () => pm.expect([200,204]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "L13 · Le livre a disparu",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest1}}"
+              }
+            ],
+            "url": "{{baseUrl}}/livres/{{livreId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 404\", () => pm.expect([404]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Citations et communauté (C1–C11)",
+      "item": [
+        {
+          "name": "C0 · Préparation : recréer un livre",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest1}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/livres",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titre\": \"Les Trois Mousquetaires\",\n  \"auteur\": \"Alexandre Dumas\",\n  \"totalPages\": 300,\n  \"genre\": \"Roman\",\n  \"statut\": \"a-lire\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 201\", () => pm.expect([201]).to.include(pm.response.code));",
+                  "pm.environment.set(\"livre2Id\", pm.response.json()._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C1 · Citation simple",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest1}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/citations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"texte\": \"Citation privée du test C1.\",\n  \"auteur\": \"Anonyme\",\n  \"theme\": \"Sagesse\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 201\", () => pm.expect([201]).to.include(pm.response.code));",
+                  "pm.test(\"un _id\", () => {",
+                  "  pm.expect(pm.response.json()._id).to.be.a('string');",
+                  "});",
+                  "pm.environment.set(\"citation1Id\", pm.response.json()._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C2 · Citation liée à un livre",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest1}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/citations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"texte\": \"Un pour tous, tous pour un.\",\n  \"livre\": \"{{livre2Id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 201\", () => pm.expect([201]).to.include(pm.response.code));",
+                  "pm.test(\"champ livre\", () => {",
+                  "  pm.expect(pm.response.json().livre).to.eql(pm.environment.get('livre2Id'));",
+                  "});",
+                  "pm.environment.set(\"citation2Id\", pm.response.json()._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C3 · Texte manquant",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest1}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/citations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"auteur\": \"X\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 400\", () => pm.expect([400]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C4 · Liste personnelle",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest1}}"
+              }
+            ],
+            "url": "{{baseUrl}}/citations"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 200\", () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test(\"seulement les citations de test1\", () => {",
+                  "  const r = pm.response.json();",
+                  "  pm.expect(r).to.have.lengthOf(2);",
+                  "  r.forEach((c) => pm.expect(c.owner).to.eql(pm.environment.get('test1Id')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C5 · Marquer favorite",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest1}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/citations/{{citation2Id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"favorite\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 200\", () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test(\"favorite = true\", () => {",
+                  "  pm.expect(pm.response.json().favorite).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C6 · Partager",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest1}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/citations/{{citation2Id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"partagee\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 200\", () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test(\"partagee = true\", () => {",
+                  "  pm.expect(pm.response.json().partagee).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C7 · Communauté sans token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/citations/communaute"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 200\", () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test(\"la citation de C6 avec celles du seed\", () => {",
+                  "  const ids = pm.response.json().map((c) => c._id);",
+                  "  pm.expect(ids).to.include(pm.environment.get('citation2Id'));",
+                  "  pm.expect(ids.length).to.be.above(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C8 · Citation privée cachée",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/citations/communaute"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 200\", () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test(\"C1 absente\", () => {",
+                  "  pm.expect(pm.response.json().map((c) => c._id)).to.not.include(pm.environment.get('citation1Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C9 · Données personnelles cachées",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/citations/communaute"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 200\", () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test(\"ni e-mail, ni mot de passe, ni propriétaire\", () => {",
+                  "  pm.response.json().forEach((c) => pm.expect(c).to.not.have.any.keys('owner', 'email', 'password', 'nom'));",
+                  "  pm.expect(pm.response.text()).to.not.match(/@carnet|password/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C10 · Isolation : modification par test2",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest2}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/citations/{{citation2Id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"favorite\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 404 ou 403\", () => pm.expect([404,403]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C10 · Isolation : suppression par test2",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest2}}"
+              }
+            ],
+            "url": "{{baseUrl}}/citations/{{citation2Id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 404 ou 403\", () => pm.expect([404,403]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C11 · Supprimer",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest1}}"
+              }
+            ],
+            "url": "{{baseUrl}}/citations/{{citation1Id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 200 ou 204\", () => pm.expect([200,204]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C11 · Elle a disparu de la liste",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest1}}"
+              }
+            ],
+            "url": "{{baseUrl}}/citations"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 200\", () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test(\"absente\", () => {",
+                  "  pm.expect(pm.response.json().map((c) => c._id)).to.not.include(pm.environment.get('citation1Id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4a. Clubs (K1–K5)",
+      "item": [
+        {
+          "name": "K1 · Créer un club (test1)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest1}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/clubs",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Club du plan de test\",\n  \"description\": \"Créé par le test K1\",\n  \"livreDuMois\": \"Candide — Voltaire\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 201\", () => pm.expect([201]).to.include(pm.response.code));",
+                  "pm.test(\"1 membre\", () => {",
+                  "  pm.expect(pm.response.json().nbMembres).to.eql(1);",
+                  "});",
+                  "pm.environment.set(\"clubId\", pm.response.json()._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "K2 · Lister les clubs (test2)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest2}}"
+              }
+            ],
+            "url": "{{baseUrl}}/clubs"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 200\", () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test(\"le club de K1 et les 2 clubs du seed\", () => {",
+                  "  const r = pm.response.json();",
+                  "  pm.expect(r.map((c) => c._id)).to.include(pm.environment.get('clubId'));",
+                  "  pm.expect(r).to.have.lengthOf(3);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "K3 · Membres cachés",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest2}}"
+              }
+            ],
+            "url": "{{baseUrl}}/clubs/{{clubId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 200\", () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test(\"nombre seulement, jamais la liste\", () => {",
+                  "  const r = pm.response.json();",
+                  "  pm.expect(r.nbMembres).to.be.a('number');",
+                  "  pm.expect(r).to.not.have.property('membres');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "K4 · Livre du mois sans être membre",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest2}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/clubs/{{clubId}}/livre-du-mois",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"livreDuMois\": \"Interdit\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 403\", () => pm.expect([403]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "K5 · Rejoindre le club",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest2}}"
+              }
+            ],
+            "url": "{{baseUrl}}/clubs/{{clubId}}/rejoindre"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 200\", () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test(\"2 membres\", () => {",
+                  "  pm.expect(pm.response.json().nbMembres).to.eql(2);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4b. Clubs (K6–K12)",
+      "item": [
+        {
+          "name": "K6 · Changer le livre du mois",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest2}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/clubs/{{clubId}}/livre-du-mois",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"livreDuMois\": \"Germinal — Émile Zola\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 200\", () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test(\"enregistré\", () => {",
+                  "  pm.expect(pm.response.json().livreDuMois).to.eql('Germinal — Émile Zola');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "K7 · Ajouter une réunion",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest2}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/clubs/{{clubId}}/reunions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"{{dateReunion}}\",\n  \"lieu\": \"Bibliothèque\",\n  \"sujet\": \"Réunion de test2\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 201\", () => pm.expect([201]).to.include(pm.response.code));",
+                  "pm.test(\"dans le calendrier\", () => {",
+                  "  pm.expect(pm.response.json().reunions.map((r) => r.sujet)).to.include('Réunion de test2');",
+                  "});",
+                  "pm.environment.set(\"reunion2Id\", pm.response.json().reunions.find((r) => r.sujet === 'Réunion de test2')._id);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const d = new Date(Date.now() + 7 * 86400000);",
+                  "pm.environment.set(\"dateReunion\", d.toISOString().slice(0, 10));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "K8 · Préparation : réunion de test1",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest1}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/clubs/{{clubId}}/reunions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"{{dateReunion}}\",\n  \"lieu\": \"Bibliothèque\",\n  \"sujet\": \"Réunion de test1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 201\", () => pm.expect([201]).to.include(pm.response.code));",
+                  "pm.environment.set(\"reunion1Id\", pm.response.json().reunions.find((r) => r.sujet === 'Réunion de test1')._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "K8 · test2 supprime la réunion de test1",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest2}}"
+              }
+            ],
+            "url": "{{baseUrl}}/clubs/{{clubId}}/reunions/{{reunion1Id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 403\", () => pm.expect([403]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "K9 · Supprimer sa propre réunion",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest2}}"
+              }
+            ],
+            "url": "{{baseUrl}}/clubs/{{clubId}}/reunions/{{reunion2Id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 200 ou 204\", () => pm.expect([200,204]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "K10 · Renommer sans être le créateur",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest2}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/clubs/{{clubId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Nouveau nom\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 403\", () => pm.expect([403]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "K11 · Supprimer sans être le créateur",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest2}}"
+              }
+            ],
+            "url": "{{baseUrl}}/clubs/{{clubId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 403\", () => pm.expect([403]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "K12 · Quitter le club",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest2}}"
+              }
+            ],
+            "url": "{{baseUrl}}/clubs/{{clubId}}/quitter"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 200\", () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test(\"1 membre\", () => {",
+                  "  pm.expect(pm.response.json().nbMembres).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4c. Clubs (K13–K14)",
+      "item": [
+        {
+          "name": "K13 · Supprimer le club (test1)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest1}}"
+              }
+            ],
+            "url": "{{baseUrl}}/clubs/{{clubId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 200 ou 204\", () => pm.expect([200,204]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "K13 · Il a disparu de la liste",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest1}}"
+              }
+            ],
+            "url": "{{baseUrl}}/clubs"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 200\", () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test(\"absent\", () => {",
+                  "  pm.expect(pm.response.json().map((c) => c._id)).to.not.include(pm.environment.get('clubId'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "K14 · Sans token : GET /clubs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/clubs"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 401\", () => pm.expect([401]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "K14 · Sans token : POST /clubs",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/clubs"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 401\", () => pm.expect([401]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "K14 · Sans token : GET /clubs/:id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/clubs/{{clubId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 401\", () => pm.expect([401]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "K14 · Sans token : PUT /clubs/:id",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{baseUrl}}/clubs/{{clubId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 401\", () => pm.expect([401]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "K14 · Sans token : DELETE /clubs/:id",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/clubs/{{clubId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 401\", () => pm.expect([401]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "K14 · Sans token : POST /clubs/:id/rejoindre",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/clubs/{{clubId}}/rejoindre"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 401\", () => pm.expect([401]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "K14 · Sans token : POST /clubs/:id/quitter",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/clubs/{{clubId}}/quitter"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 401\", () => pm.expect([401]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "K14 · Sans token : PUT /clubs/:id/livre-du-mois",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{baseUrl}}/clubs/{{clubId}}/livre-du-mois"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 401\", () => pm.expect([401]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "K14 · Sans token : POST /clubs/:id/reunions",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/clubs/{{clubId}}/reunions"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 401\", () => pm.expect([401]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "K14 · Sans token : DELETE /clubs/:id/reunions/:reunionId",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/clubs/{{clubId}}/reunions/{{reunion1Id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 401\", () => pm.expect([401]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5a. Admin et historique (R1–R8)",
+      "item": [
+        {
+          "name": "R1 · Connexion admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@carnet.fr\",\n  \"motDePasse\": \"admin12345\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 200\", () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test(\"rôle admin\", () => {",
+                  "  pm.expect(pm.response.json().user.role).to.eql('admin');",
+                  "});",
+                  "pm.environment.set(\"tokenAdmin\", pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "R2 · Statistiques admin",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/stats"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 200\", () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test(\"totaux utilisateurs, livres, citations\", () => {",
+                  "  const r = pm.response.json();",
+                  "  [r.utilisateurs.total, r.livres.total, r.citations.total].forEach((n) => pm.expect(n).to.be.above(0));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "R3 · Lecteur refusé",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest1}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/stats"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 403\", () => pm.expect([403]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "R4 · Sans token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/admin/stats"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 401\", () => pm.expect([401]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "R5 · Liste des utilisateurs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/utilisateurs"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 200\", () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test(\"aucun mot de passe\", () => {",
+                  "  pm.expect(pm.response.text()).to.not.match(/password|motDePasse|\\$2[aby]\\$/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "R6 · Journal d'activité",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/historique?limit=100"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 200\", () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test(\"inscriptions, livres, citations, clubs\", () => {",
+                  "  const e = pm.response.json().items.map((i) => i.entite);",
+                  "  ['compte', 'livre', 'citation', 'club'].forEach((x) => pm.expect(e).to.include(x));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "R7 · Historique personnel",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest1}}"
+              }
+            ],
+            "url": "{{baseUrl}}/historique?limit=100"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 200\", () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test(\"seulement les actions de test1\", () => {",
+                  "  const i = pm.response.json().items;",
+                  "  pm.expect(i).to.not.be.empty;",
+                  "  i.forEach((x) => pm.expect(x.user).to.eql(pm.environment.get('test1Id')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "R8 · Objectif annuel : enregistrer 20",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest1}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/objectif",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"objectif\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 200\", () => pm.expect([200]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "R8 · Objectif annuel : relire",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest1}}"
+              }
+            ],
+            "url": "{{baseUrl}}/objectif"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 200\", () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test(\"objectif = 20\", () => {",
+                  "  pm.expect(pm.response.json().objectif).to.eql(20);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5b. Promotion (R9)",
+      "item": [
+        {
+          "name": "R9 · Reconnexion de test1 promu",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"test1@carnet.fr\",\n  \"motDePasse\": \"MotDePasse1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 200\", () => pm.expect([200]).to.include(pm.response.code));",
+                  "pm.test(\"rôle admin\", () => {",
+                  "  pm.expect(pm.response.json().user.role).to.eql('admin');",
+                  "});",
+                  "pm.environment.set(\"tokenTest1\", pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "R9 · Le nouveau token donne accès à R2",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest1}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/stats"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 200\", () => pm.expect([200]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5c. Suppression d'un compte (R10)",
+      "item": [
+        {
+          "name": "R10 · Préparation : un livre pour test2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest2}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/livres",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titre\": \"Les Trois Mousquetaires\",\n  \"auteur\": \"Alexandre Dumas\",\n  \"totalPages\": 300,\n  \"genre\": \"Roman\",\n  \"statut\": \"a-lire\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 201\", () => pm.expect([201]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "R10 · Préparation : une citation pour test2",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenTest2}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/citations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"texte\": \"Citation de test2.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 201\", () => pm.expect([201]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "R10 · Suppression du compte test2",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/utilisateurs/{{test2Id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"code 200 ou 204\", () => pm.expect([200,204]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
