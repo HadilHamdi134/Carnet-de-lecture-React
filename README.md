@@ -31,7 +31,7 @@ cp .env.example .env      # contient VITE_API_URL=http://localhost:5000/api
 npm run dev               # http://localhost:5173
 ```
 
-**`JWT_SECRET`** doit faire au moins 32 caractères (l'API refuse de démarrer sinon). Pour en générer un :
+**'JWT_SECRET'** doit faire au moins 32 caractères (l'API refuse de démarrer sinon). Pour en générer un :
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
